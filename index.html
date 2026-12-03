@@ -165,6 +165,22 @@ h1 input{font:inherit;letter-spacing:inherit;color:var(--fg);background:var(--su
 .rc svg{display:block;width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 body.dragging,body.dragging *{cursor:grabbing!important}
 
+.pl-wrap{margin:26px 0 0;max-width:900px;--pl-head:#1F2C3F;--pl-headfg:#F2F6FB;--pl-body:#F7F9FC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-wrap{--pl-head:#0A0F16;--pl-headfg:#E7ECF4;--pl-body:#202A3B}}
+:root[data-theme="dark"] .pl-wrap{--pl-head:#0A0F16;--pl-headfg:#E7ECF4;--pl-body:#202A3B}
+.pl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.pl-top h2{margin:0;font-size:17px}
+.pl-sort{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pl-sort button{font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border:0;background:var(--surface);color:var(--fg);cursor:pointer}
+.pl-sort button+button{border-left:1px solid var(--line)}
+.pl-sort button.cur{background:var(--accent);color:var(--accent-fg)}
+.pl-item{border-radius:12px;overflow:hidden;margin:0 0 12px;border:1px solid var(--line)}
+.pl-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--pl-head);color:var(--pl-headfg);font-weight:700;font-size:15px}
+.pl-h .pl-n{min-width:0;overflow-wrap:anywhere}
+.pl-h .pl-s{flex:none;display:grid;place-items:center;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.12)}
+.pl-b{padding:12px 14px;background:var(--pl-body);color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.pl-b.empty{color:var(--muted);font-style:italic}
+
 .hint{margin:14px 0 0;color:var(--muted);font-size:13px;max-width:78ch}
 
 /* всплывающие окна */
@@ -622,6 +638,7 @@ button.ck-b:hover{background:var(--surface-2)}
 </main>
 
 <p class="hint" id="hint"></p>
+<section class="pl-wrap" id="projList" aria-label="Описания проектов"></section>
 </section>
 <div id="cursors"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -931,6 +948,34 @@ function renderPanel(){
     list.appendChild(card);
   });
   panelEl.appendChild(list);
+  renderProjList();
+}
+
+
+/* список проектов с полными названиями и описаниями (внизу вкладки) */
+let projSort='order';
+try{ if(localStorage.getItem('projSort')==='name') projSort='name'; }catch(_){}
+function renderProjList(){
+  const box=document.getElementById('projList'); if(!box) return;
+  box.innerHTML='';
+  if(!state.projects.length) return;
+  const top=el('div','pl-top'); top.appendChild(elt('h2','','Список проектов'));
+  const sw=el('div','pl-sort');
+  [['order','По порядку'],['name','По названию']].forEach(([k,t])=>{
+    const b=el('button',projSort===k?'cur':''); b.type='button'; b.textContent=t;
+    b.addEventListener('click',()=>{projSort=k; try{localStorage.setItem('projSort',k);}catch(_){} renderProjList();});
+    sw.appendChild(b);
+  });
+  top.appendChild(sw); box.appendChild(top);
+  const arr=state.projects.slice();
+  if(projSort==='name') arr.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru',{sensitivity:'base'}));
+  arr.forEach(p=>{
+    const it=el('div','pl-item'), h=el('div','pl-h');
+    h.appendChild(elt('span','pl-n',p.name||'(без названия)'));
+    const sp=el('span','pl-s'); sp.appendChild(buildShape(p.shape,12,p.color)); h.appendChild(sp);
+    const ds=(p.desc||'').trim(), b=elt('div','pl-b'+(ds?'':' empty'),ds||'Описания пока нет.');
+    it.append(h,b); box.appendChild(it);
+  });
 }
 
 function renderTop(){
