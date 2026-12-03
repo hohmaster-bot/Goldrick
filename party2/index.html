@@ -2416,6 +2416,7 @@ function lootTransfer(it,to){
 function lootMine(k,M){const o=[]; loot.items.forEach((it,i)=>{if(loot.rm[it.id]) return; const s=itemStatus(it,M); if(s.st==='win'&&lootOwner(it,s)===k) o.push([it,i]);}); return o;}
 function lootPendFor(k,M){return loot.items.some(it=>{if(loot.rm[it.id]) return false; const s=itemStatus(it,M); return s.st==='tie'&&s.eff.includes(k);});}
 /* «Я закончил»: одним действием — отметка, удаление неопознанного и заявка мастеру на описания */
+const reqMeta=o=>{const a=[]; if(o.lv!==null&&o.lv!==undefined) a.push('ИЛВЛ '+o.lv); if(o.bs) a.push('база: '+o.bs); return a.length?' ('+a.join(', ')+')':'';};
 function lootFinish(k){
   if(!db||!loot.rev||loot.fz[k]||!(isMaster()||me.color===k)) return;
   const M=lootMembers(); if(lootPendFor(k,M)){toast('Есть спорные позиции — дождитесь броска');return;}
@@ -2426,9 +2427,9 @@ function lootFinish(k){
   const fin=()=>{R('board/main').update(u); toast(send.length?'Заявка отправлена мастеру':'Готово');};
   if(!send.length){fin();return;}
   const d=mainData[k], ch=(d&&d.chars&&d.chars.length)?charName(d,d.chars[0].id):'', li={};
-  send.forEach(([it,i])=>{li[it.id]={n:(it.n||'без названия').slice(0,80),i:i+1}; if(it.lv!==null) li[it.id].lv=it.lv;});
+  send.forEach(([it,i])=>{li[it.id]={n:(it.n||'без названия').slice(0,80),i:i+1}; if(it.lv!==null) li[it.id].lv=it.lv; if(it.bs) li[it.id].bs=it.bs;});
   const rec={k,ch,t:'Лут: описание предметов',st:'open',ts:Date.now(),li,
-    d:send.map(([it,i])=>'Позиция '+(i+1)+' — '+(it.n||'без названия')+(it.lv!==null?' (ИЛВЛ '+it.lv+')':'')).join('\n').slice(0,2900)};
+    d:send.map(([it,i])=>'Позиция '+(i+1)+' — '+(it.n||'без названия')+reqMeta(it)).join('\n').slice(0,2900)};
   /* ключ заявки зависит от игрока и предмета: повторное нажатие или «закончить за игрока» не создаст вторую заявку */
   R(RP+'/L'+k+'_'+send[0][0].id).transaction(c=>c?undefined:rec,err=>{if(err){toast('Не удалось отправить, попробуйте ещё раз');return;} fin();});
 }
@@ -2698,7 +2699,7 @@ function parseReq(m){
     r=r||{};
     return{id,k:PCK[r.k]?r.k:'',ch:String(r.ch||'').slice(0,80),t:String(r.t||'').slice(0,160),d:String(r.d||'').slice(0,3000),
       st:REQ_ST[r.st]?r.st:'open',a:String(r.a||'').slice(0,1500),ts:numOrNull(r.ts)||0,
-      li:Object.entries(r.li&&typeof r.li==='object'?r.li:{}).map(([id,o])=>({id,n:String((o&&o.n)||'').slice(0,80),i:numOrNull(o&&o.i)||0})).sort((a,b)=>a.i-b.i)};
+      li:Object.entries(r.li&&typeof r.li==='object'?r.li:{}).map(([id,o])=>({id,n:String((o&&o.n)||'').slice(0,80),i:numOrNull(o&&o.i)||0,lv:numOrNull(o&&o.lv),bs:numOrNull(o&&o.bs)})).sort((a,b)=>a.i-b.i)};
   }).filter(r=>r.k).sort(byId);
 }
 let reqs=[], reqPending=false; const reqDraft={ch:'',t:'',d:''}, reqReply={};
@@ -2730,7 +2731,7 @@ function reqLootSend(r){
   if(tx.some(t=>!t)){toast('Заполните описание каждого предмета');return;}
   const u={}, nm=nickOf(r.k)+(r.ch?', '+r.ch:''), lines=[];
   r.li.forEach((x,j)=>{
-    lines.push(x.i+'. '+x.n+' (получил: '+nm+'). '+tx[j]);
+    lines.push(x.i+'. '+x.n+'.'+(x.lv!==null?' ИЛВЛ '+x.lv+',':'')+' '+tx[j].replace(/[.\s]+$/,'')+'.'+(x.bs?' Занимает '+x.bs+' '+plOch(x.bs)+' базы.':'')+' (получил: '+nm+')');
     const it=loot.items.find(y=>y.id===x.id); if(it&&(it.n||'без названия').slice(0,80)===x.n) u['loot/items/'+x.id+'/ds']=tx[j];
   });
   u['req/'+r.id+'/st']='accepted'; u['req/'+r.id+'/a']=lines.join('\n').slice(0,1500);
@@ -2742,13 +2743,14 @@ function reqCard(r,master){
   left.appendChild(document.createTextNode((r.ch||'Персонаж')+' — '+(r.t||'без названия'))); h.appendChild(left);
   const bd=el('span','rbadge '+r.st); bd.textContent=REQ_ST[r.st]; h.appendChild(bd); c.appendChild(h);
   if(r.ts) c.appendChild(elt('p','lp muted',fmtTs(r.ts)));
-  if(r.d) c.appendChild(elt('p','lp rtext',r.d));
+  if(r.d&&!(master&&r.li.length&&r.st==='open')) c.appendChild(elt('p','lp rtext',r.d));
   if(!master&&r.a) c.appendChild(elt('p','lp rtext reply','Ответ мастера: '+r.a));
   const row=el('div','lrow');
   if(master&&r.li.length&&r.st==='open'){
+    c.appendChild(elt('p','lp','Напишите описание для каждого предмета ниже и нажмите «Отправить описания» — игрок получит одно сообщение.'));
     r.li.forEach(x=>{
-      const w=el('div','lxf'); w.appendChild(elt('div','lxn','Позиция '+x.i+' — '+x.n));
-      const ta=el('textarea','m-in rta'); ta.rows=2; ta.placeholder='Описание предмета'; ta.maxLength=600; ta.value=lootDesc[r.id+'|'+x.id]||'';
+      const w=el('div','lxf'); w.appendChild(elt('div','lxn','Позиция '+x.i+' — '+x.n+reqMeta(x)));
+      const ta=el('textarea','m-in rta'); ta.rows=3; ta.placeholder='Описание предмета'; ta.maxLength=600; ta.value=lootDesc[r.id+'|'+x.id]||'';
       ta.addEventListener('input',()=>{lootDesc[r.id+'|'+x.id]=ta.value;}); w.appendChild(ta); c.appendChild(w);
     });
     row.appendChild(lbtn('Отправить описания','primary',()=>reqLootSend(r)));
