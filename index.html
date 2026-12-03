@@ -165,7 +165,7 @@ h1 input{font:inherit;letter-spacing:inherit;color:var(--fg);background:var(--su
 .rc svg{display:block;width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 body.dragging,body.dragging *{cursor:grabbing!important}
 
-.pl-wrap{margin:26px 0 0;max-width:900px;--pl-head:#1F2C3F;--pl-headfg:#F2F6FB;--pl-body:#F7F9FC}
+.pl-wrap{margin:26px 0 0;--pl-head:#1F2C3F;--pl-headfg:#F2F6FB;--pl-body:#F7F9FC}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pl-wrap{--pl-head:#0A0F16;--pl-headfg:#E7ECF4;--pl-body:#202A3B}}
 :root[data-theme="dark"] .pl-wrap{--pl-head:#0A0F16;--pl-headfg:#E7ECF4;--pl-body:#202A3B}
 .pl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
@@ -174,7 +174,9 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .pl-sort button{font:inherit;font-size:12px;font-weight:600;padding:6px 10px;border:0;background:var(--surface);color:var(--fg);cursor:pointer}
 .pl-sort button+button{border-left:1px solid var(--line)}
 .pl-sort button.cur{background:var(--accent);color:var(--accent-fg)}
-.pl-item{border-radius:12px;overflow:hidden;margin:0 0 12px;border:1px solid var(--line)}
+.pl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+@media (max-width:760px){.pl-grid{grid-template-columns:minmax(0,1fr)}}
+.pl-item{border-radius:12px;overflow:hidden;margin:0;border:1px solid var(--line)}
 .pl-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--pl-head);color:var(--pl-headfg);font-weight:700;font-size:15px}
 .pl-h .pl-n{min-width:0;overflow-wrap:anywhere}
 .pl-h .pl-s{flex:none;display:grid;place-items:center;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,.12)}
@@ -969,12 +971,13 @@ function renderProjList(){
   top.appendChild(sw); box.appendChild(top);
   const arr=state.projects.slice();
   if(projSort==='name') arr.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ru',{sensitivity:'base'}));
+  const grid=el('div','pl-grid'); box.appendChild(grid);
   arr.forEach(p=>{
     const it=el('div','pl-item'), h=el('div','pl-h');
     h.appendChild(elt('span','pl-n',p.name||'(без названия)'));
     const sp=el('span','pl-s'); sp.appendChild(buildShape(p.shape,12,p.color)); h.appendChild(sp);
     const ds=(p.desc||'').trim(), b=elt('div','pl-b'+(ds?'':' empty'),ds||'Описания пока нет.');
-    it.append(h,b); box.appendChild(it);
+    it.append(h,b); grid.appendChild(it);
   });
 }
 
