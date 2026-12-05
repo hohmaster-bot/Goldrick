@@ -391,6 +391,14 @@ button.ck-b:hover{background:var(--surface-2)}
 .rbadge{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);flex:none}
 .rbadge.accepted{color:var(--lens-ok);border-color:var(--ok)}
 .rbadge.denied{color:var(--court-red);border-color:var(--bad)}
+.rbadge.wait{color:var(--accent);border-color:var(--accent)}
+.lcard.rq.wait{border-color:var(--accent)}
+.rthread{display:grid;gap:6px;margin:8px 0}
+.rmsg{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--surface-2);max-width:92%}
+.rmsg.gm{border-left:3px solid var(--accent)}
+.rmsg.pl{margin-left:auto;border-right:3px solid var(--muted)}
+.rmh{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.rmt{white-space:pre-wrap;overflow-wrap:anywhere}
 .rbadge.open{color:#8A6A00;border-color:var(--warn)}
 /* ---------- календарь ---------- */
 .calwrap{width:800px;max-width:100%;margin:8px auto 0}
@@ -2758,16 +2766,17 @@ function renderWiki(){
   const n2=$('#wikiNav2'); if(n2){n2.innerHTML=''; WIKI_LINKS2.forEach(l=>mk(n2,l));}
 }
 /* ---------- заявки: board/main/req/{id} ---------- */
-const RP='board/main/req', REQ_ST={open:'На рассмотрении',accepted:'Принято',denied:'Отказано',closed:'Закрыта'};
+const RP='board/main/req', REQ_ST={open:'На рассмотрении',wait:'Ждёт ответа игрока',accepted:'Принято',denied:'Отказано',closed:'Закрыта'};
 function parseReq(m){
   return Object.entries((m&&m.req&&typeof m.req==='object')?m.req:{}).map(([id,r])=>{
     r=r||{};
     return{id,k:PCK[r.k]?r.k:'',ch:String(r.ch||'').slice(0,80),t:String(r.t||'').slice(0,160),d:String(r.d||'').slice(0,3000),
-      st:REQ_ST[r.st]?r.st:'open',a:String(r.a||'').slice(0,1500),ts:numOrNull(r.ts)||0,
+      st:REQ_ST[r.st]?r.st:'open',a:String(r.a||'').slice(0,1500),ts:numOrNull(r.ts)||0,ed:numOrNull(r.ed)||0,
+      m:Object.entries(r.m&&typeof r.m==='object'?r.m:{}).map(([mid,o])=>({id:mid,w:(o&&o.w==='gm')?'gm':'pl',t:String((o&&o.t)||'').slice(0,1500),ts:numOrNull(o&&o.ts)||0})).sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1)),
       li:Object.entries(r.li&&typeof r.li==='object'?r.li:{}).map(([id,o])=>({id,n:String((o&&o.n)||'').slice(0,80),i:numOrNull(o&&o.i)||0,lv:numOrNull(o&&o.lv),bs:numOrNull(o&&o.bs)})).sort((a,b)=>a.i-b.i)};
   }).filter(r=>r.k).sort(byId);
 }
-let reqs=[], reqPending=false; const reqDraft={ch:'',t:'',d:''}, reqReply={};
+let reqSub='open', reqs=[], reqPending=false; const reqDraft={ch:'',t:'',d:''}, reqReply={};
 const fmtTs=ts=>ts?new Date(ts).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 function reqSend(){
   if(!db||me.role!=='player') return;
@@ -2777,8 +2786,42 @@ function reqSend(){
   R(RP).push().set({k:me.color,ch,t:t.slice(0,160),d:reqDraft.d.trim().slice(0,3000),st:'open',ts:Date.now()});
   reqDraft.t='';reqDraft.d='';renderReq();
 }
-function reqClose(r){if(db&&r.k===me.color&&r.st==='open') R(RP+'/'+r.id+'/st').set('closed');}
-function reqDel(r){if(db&&r.k===me.color&&r.st!=='open') R(RP+'/'+r.id).remove();}
+function reqClose(r){if(db&&r.k===me.color&&(r.st==='open'||r.st==='wait')) R(RP+'/'+r.id+'/st').set('closed');}
+function reqDel(r){if(db&&r.k===me.color&&r.st!=='open'&&r.st!=='wait') R(RP+'/'+r.id).remove();}
+/* переписка по заявке: req/{id}/m/{ключ}={w:'gm'|'pl',t,ts}; st 'wait' = мастер ждёт ответа игрока */
+const reqEditing={}, reqPl={};
+const reqMsgKey=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function reqEditStart(r){if(r.k!==me.color||r.st!=='open'||r.li.length) return; reqEditing[r.id]={t:r.t,d:r.d}; renderReq();}
+function reqEditCancel(r){delete reqEditing[r.id]; renderReq();}
+function reqEditSave(r){
+  if(!db||r.k!==me.color||r.st!=='open'||r.li.length) return;
+  const e=reqEditing[r.id]; if(!e) return;
+  const t=e.t.trim(); if(!t){toast('Напишите название заявки');return;}
+  R(RP+'/'+r.id).update({t:t.slice(0,160),d:e.d.trim().slice(0,3000)||null,ed:Date.now()});
+  delete reqEditing[r.id]; toast('Заявка изменена');
+}
+function reqGmAsk(r){
+  if(!db||!isMaster()||(r.st!=='open'&&r.st!=='wait')) return;
+  const t=(reqReply[r.id]||'').trim().slice(0,1500); if(!t){toast('Напишите сообщение игроку');return;}
+  const u={st:'wait',a:null}; u['m/'+reqMsgKey()]={w:'gm',t,ts:Date.now()};
+  R(RP+'/'+r.id).update(u); delete reqReply[r.id]; toast('Отправлено, ждём ответа игрока');
+}
+function reqPlSend(r){
+  if(!db||r.k!==me.color||r.st!=='wait') return;
+  const t=(reqPl[r.id]||'').trim().slice(0,1500); if(!t){toast('Напишите ответ');return;}
+  const u={st:'open'}; u['m/'+reqMsgKey()]={w:'pl',t,ts:Date.now()};
+  R(RP+'/'+r.id).update(u); delete reqPl[r.id]; toast('Ответ отправлен мастеру');
+}
+function reqThread(r,master){
+  if(!r.m.length) return null;
+  const w=el('div','rthread');
+  r.m.forEach(x=>{
+    const b=el('div','rmsg '+x.w);
+    b.appendChild(elt('div','rmh',(x.w==='gm'?'Мастер':(master?nickOf(r.k):'Вы'))+(x.ts?' · '+fmtTs(x.ts):'')));
+    b.appendChild(elt('div','rmt',x.t)); w.appendChild(b);
+  });
+  return w;
+}
 function reqSet(r,st){
   if(!db||!isMaster()) return;
   const txt=(reqReply[r.id]||'').trim().slice(0,1500);
@@ -2806,9 +2849,15 @@ function reqCard(r,master){
   const c=el('div','lcard rq '+r.st), h=el('div','lch');
   const left=el('span'); if(master){left.appendChild(dotEl(r.k)); left.appendChild(document.createTextNode(' '+nickOf(r.k)+' · '));}
   left.appendChild(document.createTextNode((r.ch||'Персонаж')+' — '+(r.t||'без названия'))); h.appendChild(left);
-  const bd=el('span','rbadge '+r.st); bd.textContent=REQ_ST[r.st]; h.appendChild(bd); c.appendChild(h);
-  if(r.ts) c.appendChild(elt('p','lp muted',fmtTs(r.ts)));
-  if(r.d&&!(master&&r.li.length&&r.st==='open')) c.appendChild(elt('p','lp rtext',r.d));
+  const bd=el('span','rbadge '+r.st); bd.textContent=(!master&&r.st==='wait')?'Нужен ваш ответ':REQ_ST[r.st]; h.appendChild(bd); c.appendChild(h);
+  const editing=!master&&r.st==='open'&&!r.li.length&&reqEditing[r.id];
+  if(r.ts) c.appendChild(elt('p','lp muted',fmtTs(r.ts)+(r.ed?' · изменено '+fmtTs(r.ed):'')));
+  if(editing){
+    const e=reqEditing[r.id];
+    const ti=el('input','m-in rti'); ti.type='text'; ti.maxLength=160; ti.placeholder='Название'; ti.value=e.t; ti.addEventListener('input',()=>{e.t=ti.value;}); c.appendChild(ti);
+    const ta=el('textarea','m-in rta'); ta.rows=4; ta.maxLength=3000; ta.placeholder='Описание'; ta.value=e.d; ta.addEventListener('input',()=>{e.d=ta.value;}); c.appendChild(ta);
+  }else if(r.d&&!(master&&r.li.length&&r.st==='open')) c.appendChild(elt('p','lp rtext',r.d));
+  const th=reqThread(r,master); if(th) c.appendChild(th);
   if(!master&&r.a) c.appendChild(elt('p','lp rtext reply','Ответ мастера: '+r.a));
   const row=el('div','lrow');
   if(master&&r.li.length&&r.st==='open'){
@@ -2822,13 +2871,22 @@ function reqCard(r,master){
     row.appendChild(lbtn('Отказано','',()=>reqSet(r,'denied')));
     row.appendChild(lbtn('Закрыть','',()=>reqSet(r,'closed')));
   }else if(master){
-    const ta=el('textarea','m-in rta'); ta.rows=2; ta.placeholder='Ответ игроку (необязательно)'; ta.maxLength=1500; ta.value=reqReply[r.id]||'';
+    const ta=el('textarea','m-in rta'); ta.rows=2; ta.maxLength=1500; ta.value=reqReply[r.id]||'';
+    ta.placeholder=r.st==='wait'?'Написать игроку ещё (он должен будет ответить)':'Сообщение игроку. «Принято/Отказано» — итог (текст необязателен); «Спросить» — игрок должен ответить';
     ta.addEventListener('input',()=>{reqReply[r.id]=ta.value;}); c.appendChild(ta);
-    row.appendChild(lbtn('Принято','primary',()=>reqSet(r,'accepted')));
+    row.appendChild(lbtn(r.st==='wait'?'Написать ещё':'Спросить игрока','primary',()=>reqGmAsk(r)));
+    row.appendChild(lbtn('Принято','',()=>reqSet(r,'accepted')));
     row.appendChild(lbtn('Отказано','',()=>reqSet(r,'denied')));
     row.appendChild(lbtn('Закрыть','',()=>reqSet(r,'closed')));
-  }else if(r.st==='open') row.appendChild(lbtn('Закрыть заявку','',()=>reqClose(r)));
-  else row.appendChild(lbtn('Удалить','',()=>reqDel(r)));
+  }else if(r.st==='wait'){
+    const ta=el('textarea','m-in rta'); ta.rows=3; ta.maxLength=1500; ta.placeholder='Ваш ответ мастеру'; ta.value=reqPl[r.id]||'';
+    ta.addEventListener('input',()=>{reqPl[r.id]=ta.value;}); c.appendChild(ta);
+    row.appendChild(lbtn('Отправить ответ','primary',()=>reqPlSend(r)));
+    row.appendChild(lbtn('Закрыть заявку','',()=>reqClose(r)));
+  }else if(r.st==='open'){
+    if(editing){row.appendChild(lbtn('Сохранить','primary',()=>reqEditSave(r))); row.appendChild(lbtn('Отмена','',()=>reqEditCancel(r)));}
+    else{ if(!r.li.length) row.appendChild(lbtn('Редактировать','',()=>reqEditStart(r))); row.appendChild(lbtn('Закрыть заявку','',()=>reqClose(r))); }
+  }else row.appendChild(lbtn('Удалить','',()=>reqDel(r)));
   c.appendChild(row); return c;
 }
 function renderReq(){
@@ -2836,13 +2894,15 @@ function renderReq(){
   const root=$('#reqBody'); if(!root) return; root.innerHTML='';
   if(!me.role){root.appendChild(elt('p','hint','Войдите, чтобы работать с заявками.'));return;}
   if(isMaster()){
-    const open=reqs.filter(r=>r.st==='open');
+    const open=reqs.filter(r=>r.st==='open'), wait=reqs.filter(r=>r.st==='wait');
     const bar=el('div','adminbar'); bar.appendChild(elt('span','lbl','Мастер'));
-    bar.appendChild(elt('span','pill','Открытых заявок: '+open.length));
-    if(open.length) bar.appendChild(lbtn('Закрыть все заявки','',b=>arm(b,reqCloseAll)));
+    bar.appendChild(lbtn('На рассмотрении ('+open.length+')',reqSub==='open'?'primary':'',()=>{reqSub='open';renderReq();}));
+    bar.appendChild(lbtn('Отвеченные, ждут игрока ('+wait.length+')',reqSub==='wait'?'primary':'',()=>{reqSub='wait';renderReq();}));
+    if(reqSub==='open'&&open.length) bar.appendChild(lbtn('Закрыть все заявки','',b=>arm(b,reqCloseAll)));
     root.appendChild(bar);
-    if(!open.length) root.appendChild(elt('p','hint','Новых заявок нет.'));
-    open.forEach(r=>root.appendChild(reqCard(r,true)));
+    const list=reqSub==='wait'?wait:open;
+    if(!list.length) root.appendChild(elt('p','hint',reqSub==='wait'?'Нет заявок, ожидающих ответа игроков.':'Новых заявок нет.'));
+    list.forEach(r=>root.appendChild(reqCard(r,true)));
     return;
   }
   const d=mainData[me.color], names=d.chars.map(c=>charName(d,c.id));
@@ -2855,8 +2915,9 @@ function renderReq(){
   const ta=el('textarea','m-in rta'); ta.rows=4; ta.placeholder='Описание'; ta.maxLength=3000; ta.value=reqDraft.d; ta.addEventListener('input',()=>{reqDraft.d=ta.value;}); form.appendChild(ta);
   const row=el('div','lrow'); row.appendChild(lbtn('Отправить','primary',reqSend)); form.appendChild(row);
   root.appendChild(form);
-  const mine=reqs.filter(r=>r.k===me.color).reverse();
-  root.appendChild(elt('h2','rh','Мои заявки'));
+  const mine=reqs.filter(r=>r.k===me.color).reverse().sort((a,b)=>(b.st==='wait')-(a.st==='wait'));
+  const nw=mine.filter(r=>r.st==='wait').length;
+  const hh=elt('h2','rh','Мои заявки'); if(nw){const pl=el('span','pill'); pl.textContent='Ждут вашего ответа: '+nw; pl.style.marginLeft='10px'; hh.appendChild(pl);} root.appendChild(hh);
   if(!mine.length) root.appendChild(elt('p','hint','Заявок пока нет.'));
   mine.forEach(r=>root.appendChild(reqCard(r,false)));
 }
@@ -2866,7 +2927,7 @@ function renderReqSafe(){
   if(typing||ptrDown){reqPending=true;return;}
   renderReq();
 }
-const reqSig=r=>r.st+'|'+(r.a||'').length+'|'+(r.a||'').slice(0,24);
+const reqSig=r=>r.st+'|'+(r.a||'').length+'|'+(r.a||'').slice(0,24)+'|'+r.m.length+'|'+r.ed;
 function reqSeenGet(){try{return JSON.parse(localStorage.getItem('reqseen_'+me.color)||'{}')||{};}catch(e){return {};}}
 function reqSeenMark(){
   if(me.role!=='player') return;
@@ -2875,19 +2936,25 @@ function reqSeenMark(){
 }
 let reqPrev=null;
 function reqNotify(){
-  const cur={}; reqs.forEach(r=>{cur[r.id]=reqSig(r);});
+  const cur={}; reqs.forEach(r=>{cur[r.id]={sig:reqSig(r),n:r.m.length,ed:r.ed};});
   if(reqPrev&&me.role){
     reqs.forEach(r=>{
-      if(reqPrev[r.id]===cur[r.id]) return;
-      if(isMaster()){ if(r.st==='open'&&reqPrev[r.id]===undefined) toast('Новая заявка: '+(r.t||'без названия')); }
-      else if(r.k===me.color&&r.st!=='open'&&tab!=='req') toast('Мастер ответил на заявку «'+(r.t||'без названия')+'»');
+      const p=reqPrev[r.id], c=cur[r.id]; if(p&&p.sig===c.sig) return;
+      const nm='«'+(r.t||'без названия')+'»', last=r.m[r.m.length-1];
+      if(isMaster()){
+        if(r.st==='open'&&!p) toast('Новая заявка: '+(r.t||'без названия'));
+        else if(r.st==='open'&&p&&c.n>p.n&&last&&last.w==='pl') toast('Игрок ответил по заявке '+nm);
+        else if(r.st==='open'&&p&&c.ed!==p.ed) toast('Заявка изменена: '+nm);
+      }else if(r.k===me.color&&r.st!=='open'&&tab!=='req'){
+        toast(r.st==='wait'?'Мастер ждёт вашего ответа по заявке '+nm:'Мастер ответил на заявку '+nm);
+      }
     });
   }
   reqPrev=cur;
 }
 function reqBadge(){
   const seen=(me.role==='player')?reqSeenGet():{};
-  const n=isMaster()?reqs.filter(r=>r.st==='open').length:(me.role==='player'?reqs.filter(r=>r.k===me.color&&r.st!=='open'&&seen[r.id]!==reqSig(r)).length:0), b=document.querySelector('.tab[data-tab="req"]');
+  const n=isMaster()?reqs.filter(r=>r.st==='open').length:(me.role==='player'?reqs.filter(r=>r.k===me.color&&(r.st==='wait'||(r.st!=='open'&&seen[r.id]!==reqSig(r)))).length:0), b=document.querySelector('.tab[data-tab="req"]');
   if(b) b.textContent='Заявки'+(n?' ('+n+')':'');
 }
 $('#tab-req').addEventListener('focusout',()=>setTimeout(()=>{if(reqPending&&tab==='req') renderReqSafe();},0));
