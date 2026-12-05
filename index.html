@@ -302,6 +302,23 @@ button.ck-b:hover{background:var(--surface-2)}
 .ck-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ck-b.no{opacity:.55}
 .mbar{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.remind{margin-top:22px;display:grid;gap:12px;max-width:760px}
+.rem{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);padding:12px 16px}
+.rem h2{font:600 14px var(--font-display);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rem ol{margin:0;padding-left:22px;line-height:1.55;font-size:14px}
+.rem li+li{margin-top:2px}
+.rem.live{background:var(--accent-soft)}
+
+.rem li{display:list-item}
+.rem li .rt{margin-right:10px}
+.rchips{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:middle}
+.rchips .ck-b{width:28px;height:28px}
+.rchips .ck-b.mine{background:var(--surface);border:1px solid var(--line)}
+.rsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
+.rsum .rp{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
+.rsum .rp.ok{color:var(--ok)}
+.rsum .pdot{width:16px;height:16px}
+
 .lenses{margin-top:22px}
 .lhead{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin:0 0 8px}
 .lhead h2{font:600 13px var(--font-display);margin:0}
@@ -536,14 +553,11 @@ button.ck-b:hover{background:var(--surface-2)}
     <button class="btn" type="button" id="editBtn"></button>
   </div>
   <div class="mwrap fit"><table class="mt" id="mt"></table></div>
-  <section class="chk" id="chk" hidden>
-    <h2>Обработка цикла</h2>
-    <div class="mwrap"><table class="ck" id="ck"></table></div>
-  </section>
   <section class="lenses" id="lenses">
     <div class="lhead"><h2>Линзы</h2><span class="lctl" id="lctl"></span></div>
     <div class="mwrap fit lwrap"><table class="ck lt" id="lt"></table></div>
   </section>
+  <section class="remind" id="remind" aria-label="Напоминания"></section>
   <p class="legend">
     <span class="lg"><b>Дворы:</b> обычный</span>
     <span class="lg hotc">мощнее персонажа</span>
@@ -2126,42 +2140,61 @@ function toggleCheck(k,i){
   const on=!!(cyc.checks[k]&&cyc.checks[k]['i'+i]);
   R('board/main/checks/'+k+'/i'+i).set(on?null:true);
 }
-function renderChecks(){
-  const box=$('#chk'); box.hidden=!cyc.open;
-  if(!cyc.open) return;
-  const t=$('#ck'); t.innerHTML='';
-  const pl=activePlayers();
-  if(!pl.length){t.innerHTML='<tbody><tr><td>Пока нет заполненных строк игроков.</td></tr></tbody>';return;}
-  const head=el('tr'), h0=el('th'); h0.textContent='Пункт'; head.appendChild(h0);
-  pl.forEach(pc=>{
-    const d=mainData[pc.k], got=CHECKS.filter((_,i)=>cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]).length;
-    const th=el('th'), dot=dotEl(pc.k);
-    th.appendChild(dot); th.appendChild(document.createTextNode(d.nick||pc.n));
-    const sm=el('small'); sm.textContent=got+'/'+CHECKS.length; th.appendChild(sm);
-    head.appendChild(th);
-  });
-  const th=el('thead'); th.appendChild(head); t.appendChild(th);
-  const tb=el('tbody');
+const SESSION_END=['Обработайте ОТ и получите травмы','Выполнили квест от Двора? или Драйва? пишите Заявки на новые!','Получите и обработайте Лут!','Убедитесь что записали рост историй, опыт, комфорт. Изменения Дворов.'];
+function renderRemind(){
+  const box=$('#remind'); if(!box) return; box.innerHTML='';
+  const card=(title,live)=>{
+    const c=el('div','rem'+(live?' live':'')), h=el('h2'); h.appendChild(document.createTextNode(title));
+    if(live){const p=el('span','pill on'); p.textContent='идёт сейчас'; h.appendChild(p);}
+    c.appendChild(h); return c;
+  };
+  const s1=card('Конец сессии, ребята!',false), o1=el('ol');
+  SESSION_END.forEach(t=>{const li=el('li'); li.textContent=t; o1.appendChild(li);}); s1.appendChild(o1); box.appendChild(s1);
+  const s2=card('Конец цикла: что обработать',cyc.open), o2=el('ol'), pl=cyc.open?activePlayers():[];
   CHECKS.forEach((txt,i)=>{
-    const tr=el('tr'), c0=el('td'); c0.textContent=txt; tr.appendChild(c0);
-    pl.forEach(pc=>{
-      const on=!!(cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]);
-      const td=el('td'), n=el(canEdit(pc.k)?'button':'span','ck-b'+(on?'':' no'));
-      if(n.tagName==='BUTTON'){n.type='button';n.onclick=()=>toggleCheck(pc.k,i);}
-      n.style.color=colorOf(pc.k); n.innerHTML=on?ICON.check:'✕';
-      n.setAttribute('role','img'); n.setAttribute('aria-label',(on?'Отмечено: ':'Не отмечено: ')+txt);
-      td.appendChild(n); tr.appendChild(td);
-    });
-    tb.appendChild(tr);
+    const li=el('li'); li.appendChild(el('span','rt')).textContent=txt;
+    if(cyc.open&&pl.length){
+      const ch=el('span','rchips');
+      pl.forEach(pc=>{
+        const on=!!(cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]), mine=canEdit(pc.k);
+        const n=el(mine?'button':'span','ck-b'+(on?'':' no')+(mine?' mine':''));
+        if(mine){n.type='button';n.onclick=()=>toggleCheck(pc.k,i);}
+        n.style.color=colorOf(pc.k); n.innerHTML=on?ICON.check:'✕';
+        n.title=(mainData[pc.k].nick||pc.n)+(on?': готово':': не отмечено');
+        n.setAttribute('role','img'); n.setAttribute('aria-label',(mainData[pc.k].nick||pc.n)+(on?': отмечено — ':': не отмечено — ')+txt);
+        ch.appendChild(n);
+      });
+      li.appendChild(ch);
+    }
+    o2.appendChild(li);
   });
-  t.appendChild(tb);
+  s2.appendChild(o2);
+  if(cyc.open){
+    if(!pl.length){const m=el('p','note'); m.textContent='Пока нет заполненных строк игроков.'; s2.appendChild(m);}
+    else{
+      const sm=el('div','rsum');
+      pl.forEach(pc=>{
+        const got=CHECKS.filter((_,i)=>cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]).length, ok=got===CHECKS.length;
+        const x=el('span','rp'+(ok?' ok':'')); x.appendChild(dotEl(pc.k));
+        x.appendChild(document.createTextNode(' '+(mainData[pc.k].nick||pc.n)+' '+got+'/'+CHECKS.length+(ok?' ✓':'')));
+        sm.appendChild(x);
+      });
+      s2.appendChild(sm);
+    }
+  }
+  box.appendChild(s2);
 }
 function startCycle(){
   if(!isMaster()||!db) return;
   R('board/main').update({'cycle/open':true,'checks':null});
 }
+function cycleNotReady(){
+  return activePlayers().map(pc=>({n:mainData[pc.k].nick||pc.n,got:CHECKS.filter((_,i)=>cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]).length})).filter(x=>x.got<CHECKS.length);
+}
 function endCycle(){
   if(!isMaster()||!db) return;
+  const nr=cyc.open?cycleNotReady():[];
+  if(nr.length&&!confirm('Не все игроки обработали цикл:\n'+nr.map(x=>x.n+' ('+x.got+'/'+CHECKS.length+')').join('\n')+'\n\nВсё равно закончить?')) return;
   const u={'cycle/open':null,'checks':null}; let sN=0;
   PCOLORS.forEach(pc=>{
     mainData[pc.k].chars.forEach(ch=>{
@@ -2284,7 +2317,7 @@ function renderMain(){
     const tr=el('tr'), td=el('td'); td.colSpan=4+TIERS; td.textContent='Пока никто не вошёл.'; tr.appendChild(td); tb.appendChild(tr);
   }
   tbl.appendChild(tb);
-  renderChecks();
+  renderRemind();
   renderLenses();
   if(focusNext){
     const n=$('#tab-main').querySelector('[data-fid="'+focusNext+'"]'); focusNext=null;
