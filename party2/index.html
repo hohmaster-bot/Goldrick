@@ -2784,12 +2784,14 @@ function reqSend(){
   const d=mainData[me.color], names=d.chars.map(c=>charName(d,c.id));
   const ch=reqDraft.ch&&names.includes(reqDraft.ch)?reqDraft.ch:names[0];
   R(RP).push().set({k:me.color,ch,t:t.slice(0,160),d:reqDraft.d.trim().slice(0,3000),st:'open',ts:Date.now()});
-  reqDraft.t='';reqDraft.d='';renderReq();
+  reqDraft.t='';reqDraft.d='';reqAfter();
 }
 function reqClose(r){if(db&&r.k===me.color&&(r.st==='open'||r.st==='wait')) R(RP+'/'+r.id+'/st').set('closed');}
 function reqDel(r){if(db&&r.k===me.color&&r.st!=='open'&&r.st!=='wait') R(RP+'/'+r.id).remove();}
 /* переписка по заявке: req/{id}/m/{ключ}={w:'gm'|'pl',t,ts}; st 'wait' = мастер ждёт ответа игрока */
 const reqEditing={}, reqPl={};
+/* после отправки снимаем фокус и перерисовываем сразу: иначе экран ждёт, пока курсор уйдёт из поля */
+function reqAfter(){const a=document.activeElement; if(a&&a.blur) a.blur(); renderReq();}
 const reqMsgKey=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function reqEditStart(r){if(r.k!==me.color||r.st!=='open'||r.li.length) return; reqEditing[r.id]={t:r.t,d:r.d}; renderReq();}
 function reqEditCancel(r){delete reqEditing[r.id]; renderReq();}
@@ -2798,19 +2800,19 @@ function reqEditSave(r){
   const e=reqEditing[r.id]; if(!e) return;
   const t=e.t.trim(); if(!t){toast('Напишите название заявки');return;}
   R(RP+'/'+r.id).update({t:t.slice(0,160),d:e.d.trim().slice(0,3000)||null,ed:Date.now()});
-  delete reqEditing[r.id]; toast('Заявка изменена');
+  delete reqEditing[r.id]; toast('Заявка изменена'); reqAfter();
 }
 function reqGmAsk(r){
   if(!db||!isMaster()||(r.st!=='open'&&r.st!=='wait')) return;
   const t=(reqReply[r.id]||'').trim().slice(0,1500); if(!t){toast('Напишите сообщение игроку');return;}
   const u={st:'wait',a:null}; u['m/'+reqMsgKey()]={w:'gm',t,ts:Date.now()};
-  R(RP+'/'+r.id).update(u); delete reqReply[r.id]; toast('Отправлено, ждём ответа игрока');
+  R(RP+'/'+r.id).update(u); delete reqReply[r.id]; toast('Отправлено, ждём ответа игрока'); reqAfter();
 }
 function reqPlSend(r){
   if(!db||r.k!==me.color||r.st!=='wait') return;
   const t=(reqPl[r.id]||'').trim().slice(0,1500); if(!t){toast('Напишите ответ');return;}
   const u={st:'open'}; u['m/'+reqMsgKey()]={w:'pl',t,ts:Date.now()};
-  R(RP+'/'+r.id).update(u); delete reqPl[r.id]; toast('Ответ отправлен мастеру');
+  R(RP+'/'+r.id).update(u); delete reqPl[r.id]; toast('Ответ отправлен мастеру'); reqAfter();
 }
 function reqThread(r,master){
   if(!r.m.length) return null;
@@ -2825,7 +2827,7 @@ function reqThread(r,master){
 function reqSet(r,st){
   if(!db||!isMaster()) return;
   const txt=(reqReply[r.id]||'').trim().slice(0,1500);
-  R(RP+'/'+r.id).update({st,a:st==='closed'?null:(txt||null)}); delete reqReply[r.id];
+  R(RP+'/'+r.id).update({st,a:st==='closed'?null:(txt||null)}); delete reqReply[r.id]; reqAfter();
 }
 function reqCloseAll(){
   if(!db||!isMaster()) return;
@@ -2843,7 +2845,7 @@ function reqLootSend(r){
     const it=loot.items.find(y=>y.id===x.id); if(it&&(it.n||'без названия').slice(0,80)===x.n) u['loot/items/'+x.id+'/ds']=tx[j];
   });
   u['req/'+r.id+'/st']='accepted'; u['req/'+r.id+'/a']=lines.join('\n').slice(0,1500);
-  R('board/main').update(u); r.li.forEach(x=>{delete lootDesc[r.id+'|'+x.id];});
+  R('board/main').update(u); r.li.forEach(x=>{delete lootDesc[r.id+'|'+x.id];}); reqAfter();
 }
 function reqCard(r,master){
   const c=el('div','lcard rq '+r.st), h=el('div','lch');
