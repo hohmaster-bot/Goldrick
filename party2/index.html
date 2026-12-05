@@ -285,11 +285,16 @@ button.ck-b:hover{background:var(--surface-2)}
 .rem li+li{margin-top:2px}
 .rem.live{background:var(--accent-soft)}
 
-.rem li{display:list-item}
-.rem li .rt{margin-right:10px}
-.rchips{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:middle}
+.rem ol.grid{list-style:none;padding-left:0}
+.rem .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:3px 0}
+.rem .rrow+.rrow{border-top:1px solid var(--line)}
+.rem .rhead{border-top:0;padding-bottom:0}
+.rchips{display:inline-flex;justify-content:flex-end;gap:4px}
+.rchips .rcell{width:32px;display:grid;place-items:center}
 .rchips .ck-b{width:28px;height:28px}
 .rchips .ck-b.mine{background:var(--surface);border:1px solid var(--line)}
+.rchips .pdot{width:16px;height:16px}
+@media (max-width:520px){.rchips .rcell{width:30px}.rchips{gap:2px}.rem .rrow{gap:4px 8px}}
 .rsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
 .rsum .rp{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 .rsum .rp.ok{color:var(--ok)}
@@ -521,6 +526,8 @@ button.ck-b:hover{background:var(--surface-2)}
     <span class="lbl">Мастер</span>
     <button class="btn primary" type="button" id="cStart">Начало обработки цикла</button>
     <button class="btn" type="button" id="cEnd">Завершение цикла</button>
+    <button class="btn" type="button" id="cCancel" hidden>Отменить цикл</button>
+    <button class="btn" type="button" id="cUndo" hidden>Вернуть завершённый цикл</button>
     <span class="pill" id="cState"></span>
   </div>
   <div class="mbar" id="mbar" hidden>
@@ -958,6 +965,8 @@ function renderTop(){
   $('#editBtn').innerHTML=editMode?ICON.check+'Готово':ICON.edit+'Редактировать';
   $('#editBtn').classList.toggle('primary',editMode);
   $('#cStart').disabled=cyc.open;
+  $('#cCancel').hidden=!cyc.open;
+  $('#cUndo').hidden=cyc.open||!cyc.last;
   $('#cState').textContent=cyc.open?'Идёт обработка цикла':'Цикл не запущен';
   $('#mhint').textContent=master
     ? 'Нажмите «Редактировать», чтобы править любые строки и очищать их. В этом режиме «О» отключает двор, «×» удаляет. Красную линзу удаляет только мастер.'
@@ -1773,7 +1782,8 @@ function parseMain(val){
   return out;
 }
 function parseCycle(m){
-  return{open:!!(m&&m.cycle&&m.cycle.open),checks:(m&&m.checks&&typeof m.checks==='object')?m.checks:{}};
+  const L=m&&m.cycleLast&&Array.isArray(m.cycleLast.prev)?m.cycleLast:null;
+  return{open:!!(m&&m.cycle&&m.cycle.open),checks:(m&&m.checks&&typeof m.checks==='object')?m.checks:{},last:L};
 }
 const IMG_RE=/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/;
 let mainData=parseMain(null), cyc=parseCycle(null);
@@ -2091,19 +2101,25 @@ function renderRemind(){
   };
   const s1=card('Конец сессии, ребята!',false), o1=el('ol');
   SESSION_END.forEach(t=>{const li=el('li'); li.textContent=t; o1.appendChild(li);}); s1.appendChild(o1); box.appendChild(s1);
-  const s2=card('Конец цикла: что обработать',cyc.open), o2=el('ol'), pl=cyc.open?activePlayers():[];
+  const s2=card('Конец цикла: что обработать',cyc.open), o2=el('ol','rlist'+(cyc.open?' grid':'')), pl=cyc.open?activePlayers():[];
+  if(cyc.open&&pl.length){
+    const hd=el('li','rrow rhead'); hd.appendChild(el('span','rt'));
+    const hc=el('span','rchips');
+    pl.forEach(pc=>{const c=el('span','rcell'); c.appendChild(dotEl(pc.k)); c.title=mainData[pc.k].nick||pc.n; hc.appendChild(c);});
+    hd.appendChild(hc); o2.appendChild(hd);
+  }
   CHECKS.forEach((txt,i)=>{
-    const li=el('li'); li.appendChild(el('span','rt')).textContent=txt;
+    const li=el('li','rrow'), t=el('span','rt'); t.textContent=(cyc.open?(i+1)+'. ':'')+txt; li.appendChild(t);
     if(cyc.open&&pl.length){
       const ch=el('span','rchips');
       pl.forEach(pc=>{
         const on=!!(cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]), mine=canEdit(pc.k);
-        const n=el(mine?'button':'span','ck-b'+(on?'':' no')+(mine?' mine':''));
+        const c=el('span','rcell'), n=el(mine?'button':'span','ck-b'+(on?'':' no')+(mine?' mine':''));
         if(mine){n.type='button';n.onclick=()=>toggleCheck(pc.k,i);}
         n.style.color=colorOf(pc.k); n.innerHTML=on?ICON.check:'✕';
         n.title=(mainData[pc.k].nick||pc.n)+(on?': готово':': не отмечено');
         n.setAttribute('role','img'); n.setAttribute('aria-label',(mainData[pc.k].nick||pc.n)+(on?': отмечено — ':': не отмечено — ')+txt);
-        ch.appendChild(n);
+        c.appendChild(n); ch.appendChild(c);
       });
       li.appendChild(ch);
     }
@@ -2125,9 +2141,22 @@ function renderRemind(){
   }
   box.appendChild(s2);
 }
+function cancelCycle(){
+  if(!isMaster()||!db||!cyc.open) return;
+  R('board/main').update({'cycle/open':null,'checks':null});
+  toast('Цикл отменён. Мощь историй не менялась');
+}
+function undoEndCycle(){
+  if(!isMaster()||!db||cyc.open||!cyc.last) return;
+  if(!confirm('Вернуть мощь историй к значениям до завершения цикла и снова открыть цикл?\nИзменения мощи, сделанные после завершения, будут потеряны.')) return;
+  const u={'cycle/open':true,'checks':cyc.last.checks||null,'cycleLast':null};
+  cyc.last.prev.forEach(x=>{u[x.k]=x.v;});
+  R('board/main').update(u);
+  toast('Цикл возвращён: мощь восстановлена');
+}
 function startCycle(){
   if(!isMaster()||!db) return;
-  R('board/main').update({'cycle/open':true,'checks':null});
+  R('board/main').update({'cycle/open':true,'checks':null,'cycleLast':null});
 }
 function cycleNotReady(){
   return activePlayers().map(pc=>({n:mainData[pc.k].nick||pc.n,got:CHECKS.filter((_,i)=>cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]).length})).filter(x=>x.got<CHECKS.length);
@@ -2136,7 +2165,7 @@ function endCycle(){
   if(!isMaster()||!db) return;
   const nr=cyc.open?cycleNotReady():[];
   if(nr.length&&!confirm('Не все игроки обработали цикл:\n'+nr.map(x=>x.n+' ('+x.got+'/'+CHECKS.length+')').join('\n')+'\n\nВсё равно закончить?')) return;
-  const u={'cycle/open':null,'checks':null}; let sN=0;
+  const u={'cycle/open':null,'checks':null}; let sN=0; const prev=[];
   PCOLORS.forEach(pc=>{
     mainData[pc.k].chars.forEach(ch=>{
       const all=[]; ch.courts.forEach(a=>a.forEach(c=>all.push(c)));
@@ -2144,10 +2173,11 @@ function endCycle(){
         if(s.p===null||!s.c) return;
         const c=all.find(x=>x.id===s.c);
         if(!c||c.l===null||c.l===0) return;
-        u[pc.k+'/'+ch.base+'stories/'+s.id+'/p']=s.p-c.l; sN++;
+        u[pc.k+'/'+ch.base+'stories/'+s.id+'/p']=s.p-c.l; prev.push({k:pc.k+'/'+ch.base+'stories/'+s.id+'/p',v:s.p}); sN++;
       });
     });
   });
+  u['cycleLast']={ts:Date.now(),prev:prev,checks:cyc.checks&&Object.keys(cyc.checks).length?cyc.checks:null};
   R('board/main').update(u);
   toast('Цикл завершён. Мощь списана у историй: '+sN);
 }
@@ -3784,6 +3814,8 @@ function setTab(t,fromHash){
 $('#resetColors').addEventListener('click',e=>tryReset(e.currentTarget));
 $('#cStart').addEventListener('click',startCycle);
 $('#cEnd').addEventListener('click',e=>arm(e.currentTarget,endCycle));
+$('#cCancel').addEventListener('click',e=>arm(e.currentTarget,cancelCycle));
+$('#cUndo').addEventListener('click',e=>arm(e.currentTarget,undoEndCycle));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   if(busy()) return;
   setTab(b.dataset.tab);
