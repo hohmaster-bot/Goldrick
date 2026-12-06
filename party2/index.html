@@ -1882,7 +1882,7 @@ function parseCycle(m){
 }
 const IMG_RE=/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/;
 let mainData=parseMain(null), cyc=parseCycle(null);
-const CHECKS=['Спишите линзу на 1, если она не росла','Расход и доход денег','Обработайте ОТ и заживление травм','Обработайте Активацию постоянных бонусов/базы','Получите внимание','Поставили расписание?'];
+const CHECKS=['Спишите линзу на 1, если она не росла','Потеряйте мощь истории, если не закрыли Драйв-Квест','Расход и доход денег','Обработайте ОТ и заживление травм','Обработайте Активацию постоянных бонусов/базы','Получите внимание','Поставили расписание?'];
 let mainPending=false, ptrDown=false, focusNext=null, editMode=false, lensTarget='blue';
 
 const canEdit=k=>!!(db&&me.role&&(isMaster()||me.color===k));
