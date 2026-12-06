@@ -311,9 +311,16 @@ button.ck-b:hover{background:var(--surface-2)}
 
 .rem li{display:list-item}
 .rem li .rt{margin-right:10px}
-.rchips{display:inline-flex;flex-wrap:wrap;gap:2px;vertical-align:middle}
+.rem ol.grid{list-style:none;padding-left:0}
+.rem .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:3px 0}
+.rem .rrow+.rrow{border-top:1px solid var(--line)}
+.rem .rhead{border-top:0;padding-bottom:0}
+.rchips{display:inline-flex;justify-content:flex-end;gap:4px}
+.rchips .rcell{width:32px;display:grid;place-items:center}
 .rchips .ck-b{width:28px;height:28px}
 .rchips .ck-b.mine{background:var(--surface);border:1px solid var(--line)}
+.rchips .pdot{width:16px;height:16px}
+@media (max-width:520px){.rchips .rcell{width:30px}.rchips{gap:2px}.rem .rrow{gap:4px 8px}}
 .rsum{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:600}
 .rsum .rp{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 .rsum .rp.ok{color:var(--ok)}
@@ -336,7 +343,19 @@ button.ck-b:hover{background:var(--surface-2)}
 .rmh{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:2px}
 .rmt{white-space:pre-wrap;overflow-wrap:anywhere}
 .genlink{display:inline-block;font-size:13px;margin:0 0 2px}
-.gcm{width:min(1180px,100%)!important}
+.gcm{width:min(1000px,100%)!important}
+.gx-s{table-layout:fixed;width:100%}
+.gx-s .gx-h{width:96px;min-width:96px;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;padding:4px 6px}
+.gx-s .gx-h.on,.gx-s .gx-c.on{outline:2px solid var(--accent);outline-offset:-2px}
+.gx-s .gx-c{min-width:0;max-width:none;width:auto;padding:3px 4px;cursor:pointer;background:var(--surface)}
+.gx-s .gx-c:hover{background:var(--surface-2)}
+.gx-s .gx-c.z{opacity:.45}
+.gx-t{font-size:10.5px;line-height:1.2;max-height:2.6em;overflow:hidden;overflow-wrap:anywhere}
+.gx-m{display:flex;justify-content:space-between;gap:4px;margin-top:2px;font-size:9px;color:var(--muted)}
+.gx-b{font-weight:700;color:var(--accent)}
+.gx-ed{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.gx-ed .gx-edt{flex:1 1 240px;min-width:160px}
+.gx-wrap{max-height:46vh}
 .gc-hint{margin:2px 0 8px;font-size:12px}
 .gc-opt,.gc-o{font-size:13px}
 .gc-opt{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:6px 0 10px}
@@ -348,50 +367,6 @@ button.ck-b:hover{background:var(--surface-2)}
 .modal .gc-t,.modal .gc-n,.modal .gx-ta{padding:3px 6px;border-radius:6px}
 .modal .gc-t{width:auto}
 .modal .gc-n{width:40px}
-.modal .gx-ta{width:100%}
-.gc-n{text-align:center}
-.gc-s{max-width:100%;height:24px;padding:0 2px}
-.gx-bt .gc-s{flex:1 1 100%;order:5}
-.gx-hl .gc-s{flex:1;min-width:0}
-.gc-x{height:22px;padding:0 6px;font-size:13px}
-.gc-lh{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:8px}
-.gx-wrap{overflow:auto;max-height:56vh;border:1px solid var(--line);border-radius:8px}
-.gx{border-collapse:collapse;font-size:11px}
-.gx td,.gx th{border:1px solid var(--line);padding:3px;vertical-align:top}
-.gx-h{background:var(--surface-2);min-width:150px;position:sticky;left:0;z-index:1;text-align:left}
-.gx-cat{width:100%;font-weight:600}
-.gx-hl{display:flex;gap:4px;margin-top:3px}
-.gx-c{min-width:128px;max-width:128px}
-.gx-top{position:relative}
-.gx-n{position:absolute;top:1px;right:3px;font-size:9px;color:var(--muted);pointer-events:none}
-.gx-ta{width:100%;resize:none;line-height:1.2;font-size:11px}
-.gx-bt{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-top:3px}
-.gx-p{font-size:10px;color:var(--muted);min-width:34px}
-.gx-add{border:0!important;vertical-align:middle}
-.gx-plus{height:26px;padding:0 8px}
-.gx-addrow{margin-top:8px}
-.gl-r{display:flex;gap:6px;align-items:center;margin:3px 0}
-.gl-n{flex:1;max-width:340px}
-.gl-sub{margin-left:0}
-.gl-subbox{margin:2px 0 8px 26px;padding-left:10px;border-left:2px solid var(--line)}
-.gl-list{max-height:48vh;overflow:auto;padding-right:6px}
-.gl-in{height:24px;padding:0 8px;font-size:11px}
-.gl-bulk{font-size:12px}
-.gl-ta{display:block;width:min(420px,100%);margin:6px 0;font-size:12px}
-.gc-foot{flex-wrap:wrap;align-items:center;margin-top:12px}
-.gc-msg{flex:1 1 100%;margin:0}
-.gcm{width:min(1180px,100%)!important}
-.gc-hint{margin:2px 0 8px;font-size:12px}
-.gc-opt,.gc-o{font-size:13px}
-.gc-opt{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:6px 0 10px}
-.gc-ck{margin-right:10px;cursor:pointer}
-.gc-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
-.gc-tab{height:28px;padding:0 10px;font-size:12px}
-.gc-tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.gc-t,.gc-n,.gc-s,.gx-ta{font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);color:var(--fg);min-width:0}
-.modal .gc-t,.modal .gc-n,.modal .gx-ta{padding:3px 6px;border-radius:6px}
-.modal .gc-t{width:auto}
-.modal .gc-n{width:34px}
 .modal .gx-ta{width:100%}
 .gc-n{text-align:center}
 .gc-s{max-width:100%;height:24px;padding:0 2px}
@@ -458,7 +433,8 @@ button.ck-b:hover{background:var(--surface-2)}
 .lootwrap{margin-top:4px}
 .lt2 td.no{width:1%;text-align:center;color:var(--muted);font-weight:700}
 .lt2 td.nm{min-width:170px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
-.lt2 td.nm .lvl{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.lt2 td.nm .lvl{font-size:13px;color:var(--fg);font-weight:600;white-space:nowrap}
+.lroll{font-size:13px;font-weight:600;color:var(--fg);white-space:normal;overflow-wrap:anywhere}
 .lt2 td.bc{text-align:center;min-width:64px;font-variant-numeric:tabular-nums}
 .lt2 td.bc.mine,.lt2 th.mine{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .lt2 td.dark{background:var(--block);border-color:var(--block-line)}
@@ -1077,7 +1053,6 @@ function renderPanel(){
   panelEl.appendChild(list);
   renderProjList();
 }
-
 
 /* список проектов с полными названиями и описаниями (внизу вкладки) */
 let projSort='order';
@@ -2263,19 +2238,25 @@ function renderRemind(){
   };
   const s1=card('Конец сессии, ребята!',false), o1=el('ol');
   SESSION_END.forEach(t=>{const li=el('li'); li.textContent=t; o1.appendChild(li);}); s1.appendChild(o1); box.appendChild(s1);
-  const s2=card('Конец цикла: что обработать',cyc.open), o2=el('ol'), pl=cyc.open?activePlayers():[];
+  const s2=card('Конец цикла: что обработать',cyc.open), o2=el('ol','rlist'+(cyc.open?' grid':'')), pl=cyc.open?activePlayers():[];
+  if(cyc.open&&pl.length){
+    const hd=el('li','rrow rhead'); hd.appendChild(el('span','rt'));
+    const hc=el('span','rchips');
+    pl.forEach(pc=>{const c=el('span','rcell'); c.appendChild(dotEl(pc.k)); c.title=mainData[pc.k].nick||pc.n; hc.appendChild(c);});
+    hd.appendChild(hc); o2.appendChild(hd);
+  }
   CHECKS.forEach((txt,i)=>{
-    const li=el('li'); li.appendChild(el('span','rt')).textContent=txt;
+    const li=el('li','rrow'), t=el('span','rt'); t.textContent=(cyc.open?(i+1)+'. ':'')+txt; li.appendChild(t);
     if(cyc.open&&pl.length){
       const ch=el('span','rchips');
       pl.forEach(pc=>{
         const on=!!(cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]), mine=canEdit(pc.k);
-        const n=el(mine?'button':'span','ck-b'+(on?'':' no')+(mine?' mine':''));
+        const c=el('span','rcell'), n=el(mine?'button':'span','ck-b'+(on?'':' no')+(mine?' mine':''));
         if(mine){n.type='button';n.onclick=()=>toggleCheck(pc.k,i);}
         n.style.color=colorOf(pc.k); n.innerHTML=on?ICON.check:'✕';
         n.title=(mainData[pc.k].nick||pc.n)+(on?': готово':': не отмечено');
         n.setAttribute('role','img'); n.setAttribute('aria-label',(mainData[pc.k].nick||pc.n)+(on?': отмечено — ':': не отмечено — ')+txt);
-        ch.appendChild(n);
+        c.appendChild(n); ch.appendChild(c);
       });
       li.appendChild(ch);
     }
@@ -2623,7 +2604,7 @@ async function genItemText(int,l){
   if(!l||!l.it.length) return '';
   const i=await genPick(int,l.it); if(i<0) return '';
   const it=l.it[i]; let t=it.n;
-  if(it.x&&it.x.length){const j=await genPick(int,it.x); if(j>=0) t=it.x[j].n+' ('+it.n+')';}
+  if(it.x&&it.x.length){const j=await genPick(int,it.x); if(j>=0) t=it.n+': '+it.x[j].n;}
   return t;
 }
 async function genRoll(int,cfg){
@@ -2632,10 +2613,11 @@ async function genRoll(int,cfg){
   const flat=[]; cfg.rows.forEach(r=>r.cells.forEach(x=>flat.push({r,x,w:x.w})));
   const k=await genPick(int,flat); if(k<0) throw new Error('zero weights');
   const r=flat[k].r, x=flat[k].x;
-  let full=r.c+': '+x.t, name=r.c+': '+genShort(r.c,x.t);
-  const add=async l=>{ if(!l) return; const v=await genItemText(int,l); if(v){full+=' — '+l.lb+': '+v; name+=' — '+v;} };
+  const vals=[];
+  const add=async l=>{ if(!l) return; const v=await genItemText(int,l); if(v) vals.push(v); };
   if(r.l&&cfg.auto[r.l]!==false) await add(cfg.lists[r.l]);
   if(x.s) await add(cfg.lists[x.s]);
+  const vs=vals.length?' ('+vals.join(', ')+')':'', full=r.c+': '+x.t+vs, name=(r.c+': '+genShort(r.c,x.t)+vs).slice(0,80);
   return{d:k+1,cursed,name:name.slice(0,80),full,tp:(r.c+': '+genShort(r.c,x.t)).slice(0,120)};
 }
 /* ===== LOOTGEN-PURE-END ===== */
@@ -2689,7 +2671,7 @@ async function genRun(n){
 function genSettings(){
   openModal((m,close)=>{
     m.classList.add('gcm');
-    let dr=JSON.parse(JSON.stringify(genCur())), tabK='tbl', msg='', confirmReset=false, pctFns=[];
+    let sel=null, dr=JSON.parse(JSON.stringify(genCur())), tabK='tbl', msg='', confirmReset=false, pctFns=[];
     const head=el('div','gc-head'); m.appendChild(head);
     const opt=el('div','gc-opt'); m.appendChild(opt);
     const tabs=el('div','gc-tabs'); m.appendChild(tabs);
@@ -2725,29 +2707,46 @@ function genSettings(){
     }
     /* --- главная таблица, как лист «Сток» --- */
     function tableTab(){
-      body.appendChild(elt('p','muted gc-hint','Строки — категории, ячейки — виды предметов (нумерация как в Excel). Под названием: вес, список для подбр872 (тег, материал и т.д.), «×» убрать. У строки справа выберите список для авто-определения (оружие / броня / слот).'.replace('подбр872','подбора')));
-      const wrap=el('div','gx-wrap'), tb=el('table','gx'); wrap.appendChild(tb);
-      let n=0; const cellsAll=dr.rows.reduce((a,r)=>a.concat(r.cells),[]);
-      const upd=()=>{const tot=sumW(cellsAll); pctFns.forEach(f=>f(tot));};
+      body.appendChild(elt('p','muted gc-hint','Схема таблицы «Сток». Нажмите на ячейку или на название строки — сверху откроется редактор: текст, вес, список для подброса, «×» убрать. Номера как в Excel.'));
+      const cellsAll=dr.rows.reduce((a,r)=>a.concat(r.cells),[]);
+      const tot=()=>sumW(cellsAll);
+      const wrap=el('div','gx-wrap'), tb=el('table','gx gx-s'); wrap.appendChild(tb);
+      let n=0; const cellEls=new Map();
+      const isSel=(ri,ci)=>sel&&sel.ri===ri&&sel.ci===ci;
       dr.rows.forEach((r,ri)=>{
-        const tr=el('tr'), th=el('th','gx-h');
-        th.appendChild(txt(r.c,'gc-t gx-cat',v=>{r.c=v;},40));
-        const ln=el('div','gx-hl'); const sel=listOpts(r.l,'без авто'); sel.title='Авто-определение: какой список добавлять к предмету этой категории'; sel.addEventListener('change',()=>{r.l=sel.value;});
-        ln.append(sel, xbtn(()=>{dr.rows.splice(ri,1); renderBody();},'Убрать строку')); th.appendChild(ln); tr.appendChild(th);
+        const tr=el('tr'), th=el('th','gx-h'+(isSel(ri,-1)?' on':''));
+        th.textContent=r.c; th.title='Править строку'; th.addEventListener('click',()=>{sel={ri,ci:-1}; renderBody();}); tr.appendChild(th);
         r.cells.forEach((x,ci)=>{
-          n++; const td=el('td','gx-c'), top=el('div','gx-top');
-          top.appendChild(elt('span','gx-n',String(n)));
-          const ta=el('textarea','gx-ta'); ta.rows=3; ta.maxLength=120; ta.value=x.t; ta.addEventListener('input',()=>{x.t=ta.value.replace(/[\r\n]+/g,' ');}); top.appendChild(ta); td.appendChild(top);
-          const bt=el('div','gx-bt'); const pc=el('span','gx-p'); const w=num(x.w,'30px',v=>{x.w=v; upd();}); w.title='Вес';
-          const s=listOpts(x.s,'—'); s.title='Подбросить ещё из списка'; s.addEventListener('change',()=>{x.s=s.value;});
-          bt.append(w,pc,s,xbtn(()=>{r.cells.splice(ci,1); renderBody();},'Убрать ячейку')); td.appendChild(bt);
-          pctFns.push(tot=>{pc.textContent=pct(x.w,tot);}); tr.appendChild(td);
+          n++; const td=el('td','gx-c'+(isSel(ri,ci)?' on':'')+(x.w===0?' z':''));
+          const t=elt('div','gx-t',x.t); td.appendChild(t);
+          const meta=el('div','gx-m'); meta.appendChild(elt('span','gx-n',String(n)));
+          const tg=[]; if(x.w!==1) tg.push('×'+x.w); if(x.s&&dr.lists[x.s]) tg.push(dr.lists[x.s].lb);
+          if(tg.length) meta.appendChild(elt('span','gx-b',tg.join(' · ')));
+          td.appendChild(meta); td.addEventListener('click',()=>{sel={ri,ci}; renderBody();}); cellEls.set(x,t); tr.appendChild(td);
         });
-        const ta=el('td','gx-add'); ta.appendChild(lbtn('+','gx-plus',()=>{r.cells.push({t:'Новая позиция',w:1,s:''}); renderBody();})); tr.appendChild(ta);
         tb.appendChild(tr);
       });
-      body.appendChild(wrap); upd();
-      body.appendChild(lbtn('+ Категория (строка)','gx-addrow',()=>{dr.rows.push({c:'Новая категория',l:'',cells:[{t:'Новая позиция',w:1,s:''}]}); renderBody();}));
+      /* редактор выбранного — над таблицей, чтобы был виден сразу */
+      const ed=el('div','gx-ed'); body.appendChild(ed); body.appendChild(wrap);
+      const r=sel&&dr.rows[sel.ri];
+      if(!r){ed.appendChild(elt('p','muted gc-hint','Ничего не выбрано.'));}
+      else if(sel.ci<0){
+        ed.appendChild(elt('b','','Строка'));
+        ed.appendChild(txt(r.c,'gc-t',v=>{r.c=v;},40));
+        const lab=el('label','gc-o'); lab.append('Авто-определение: '); const s=listOpts(r.l,'без авто'); s.addEventListener('change',()=>{r.l=s.value;}); lab.appendChild(s); ed.appendChild(lab);
+        ed.appendChild(lbtn('+ Ячейка','',()=>{r.cells.push({t:'Новая позиция',w:1,s:''}); sel={ri:sel.ri,ci:r.cells.length-1}; renderBody();}));
+        ed.appendChild(lbtn('Убрать строку','',()=>{dr.rows.splice(sel.ri,1); sel=null; renderBody();}));
+      }else{
+        const x=r.cells[sel.ci];
+        if(!x){sel=null; return renderBody();}
+        ed.appendChild(elt('b','',r.c+' · №'+(dr.rows.slice(0,sel.ri).reduce((a,q)=>a+q.cells.length,0)+sel.ci+1)));
+        const ti=txt(x.t,'gc-t gx-edt',v=>{x.t=v; const e=cellEls.get(x); if(e) e.textContent=v;},120); ed.appendChild(ti);
+        const wl=el('label','gc-o'); wl.append('Вес: '); const pc=el('span','gx-p'); wl.appendChild(num(x.w,'44px',v=>{x.w=v; pc.textContent=pct(x.w,tot());})); wl.appendChild(pc); pc.textContent=pct(x.w,tot()); ed.appendChild(wl);
+        const sl=el('label','gc-o'); sl.append('Подбросить из списка: '); const s=listOpts(x.s,'—'); s.addEventListener('change',()=>{x.s=s.value;}); sl.appendChild(s); ed.appendChild(sl);
+        ed.appendChild(lbtn('Готово','primary',()=>{renderBody();}));
+        ed.appendChild(lbtn('Убрать ячейку','',()=>{r.cells.splice(sel.ci,1); sel=null; renderBody();}));
+      }
+      body.appendChild(lbtn('+ Категория (строка)','gx-addrow',()=>{dr.rows.push({c:'Новая категория',l:'',cells:[{t:'Новая позиция',w:1,s:''}]}); sel={ri:dr.rows.length-1,ci:0}; renderBody();}));
     }
     /* --- списки --- */
     function itemRows(arr,host,deep){
@@ -2954,15 +2953,14 @@ const lbtn=(txt,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''));b.type='bu
 function lootAdminBox(it,editing){
   const box=el('div','lxf');
   if(!editing){
-    const a=[]; if(it.gr) a.push('выпало: '+it.gr); if(it.cs) a.push('☠ проклят');
-    if(!a.length) return document.createDocumentFragment();
-    box.appendChild(elt('div','muted lxs',a.join(' · '))); return box;
+    if(!it.gr&&!it.cs) return document.createDocumentFragment();
+    box.appendChild(elt('div','lroll',(it.gr||'')+(it.cs?' ☠':''))); return box;
   }
   const w=el('label','lxl'); w.appendChild(document.createTextNode('ИЛВЛ монстра '));
   const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=it.lv===null?'':it.lv;
   i.addEventListener('change',()=>lootItemSet(it.id,'lv',i.value)); w.appendChild(i);
   const r1=el('div','lxr'); r1.appendChild(w); box.appendChild(r1);
-  if(it.gr){const g=el('div','lxr'); g.appendChild(elt('span','muted lxs','Выпало: '+it.gr+(it.cs?' ☠':''))); g.appendChild(lbtn('→ в название',' ',()=>{lootRename(it.id,it.gr.slice(0,80));})); box.appendChild(g);}
+  if(it.gr){const g=el('div','lxr'); g.appendChild(elt('span','lroll',it.gr+(it.cs?' ☠':''))); g.appendChild(lbtn('→ в название',' ',()=>{lootRename(it.id,it.gr.slice(0,80));})); box.appendChild(g);}
   box.appendChild(elt('div','muted lxs','ИЛВЛ видят все игроки, необязательно. Он подставится в предмет, когда вы будете настраивать проверки в заявке игрока (КС по умолчанию = 15 + ИЛВЛ). Там его можно изменить.'));
   return box;
 }
@@ -2979,7 +2977,7 @@ function lootCfgBox(it){
   }
   const num=(lab,val,f,ph)=>{const w=el('label','lxl'); w.appendChild(document.createTextNode(lab+' ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=val===null?'':val; if(ph!==undefined) i.placeholder=ph; i.addEventListener('change',()=>lootItemSet(it.id,f,i.value)); w.appendChild(i); return w;};
   box.appendChild(elt('div','muted lxs','ИЛВЛ взят из списка лута, его можно изменить. Без проверок предмет будет автоопознан. Описание всех предметов вы напишете позже, когда игрок пройдёт проверки.'));
-  if(it.gr) box.appendChild(elt('div','muted lxs','Выпало: '+it.gr+(it.tp?' · тип: '+it.tp:'')));
+  if(it.gr) box.appendChild(elt('div','lroll',it.gr+(it.cs?' ☠':'')));
   const r1=el('div','lxr'); r1.appendChild(num('ИЛВЛ предмета',it.lv,'lv')); r1.appendChild(num('База',it.bs,'bs'));
   const cb=lbtn(it.cs?'☠ проклят':'+ проклятие',it.cs?'on':'',()=>lootItemSet(it.id,'cs',!it.cs)); cb.title='Игрок увидит проклятие и тип только в итоговом описании'; r1.appendChild(cb); box.appendChild(r1);
   it.ck.forEach(c=>{
@@ -3332,7 +3330,7 @@ function lootReqCard(r,master){
     }else if(r.lp==='gm2'){
       c.appendChild(elt('p','lp','Игрок прошёл проверки. Напишите описание каждого предмета, включая автоопознанные, — игрок получит весь лут одним сообщением. Тип и проклятие добавятся сами.'));
       items.forEach(([x,it])=>{if(!it) return; const w=el('div','lxf'); w.appendChild(elt('div','lxn',reqLine(x.i,x)+(it.lv!==null?' (ИЛВЛ '+it.lv+')':'')+(it.ck.length?'':' — автоопознан')));
-        const inf=[]; if(it.gr) inf.push('выпало: '+it.gr); if(it.tp) inf.push('тип: '+it.tp); if(it.cs) inf.push('☠ проклят'); if(inf.length) w.appendChild(elt('div','muted lxs',inf.join(' · ')));
+        if(it.gr||it.cs) w.appendChild(elt('div','lroll',(it.gr||'')+(it.cs?' ☠':'')));
         const ta=el('textarea','m-in rta'); ta.rows=3; ta.placeholder='Описание предмета'; ta.maxLength=600; ta.value=lootDesc[r.id+'|'+x.id]!==undefined?lootDesc[r.id+'|'+x.id]:it.ds;
         ta.addEventListener('input',()=>{lootDesc[r.id+'|'+x.id]=ta.value;}); w.appendChild(ta); c.appendChild(w);});
       row.appendChild(lbtn('Отправить игроку','primary',()=>lootGmFinal(r)));
@@ -4428,7 +4426,6 @@ document.addEventListener('click',e=>{
   else if(act==='rot') rotateProject(pid);
   else if(act==='back') unplace(pid);
 });
-
 
 /* перетаскивание проектов за «рамку» (мастер) */
 panelEl.addEventListener('pointerdown',e=>{
