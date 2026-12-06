@@ -472,9 +472,14 @@ button.ck-b:hover{background:var(--surface-2)}
 .lchk .chk.cmf.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .rq .lxr .m-in,.rq .lxr .m-sq{width:auto}
 .lxn{font-weight:600;min-width:200px}
+.lxf>.lxn{font-size:calc(1em + 2px)}
 .lchk .chk{min-width:40px;justify-content:center}
 .lchk .chk.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .lchk .chk.no.on{background:var(--bad);border-color:var(--bad)}
+.lsplit{display:flex;flex-direction:column;gap:0}
+.lsplit .lpitem{padding:8px 4px;border-top:1px solid var(--line,#c9ced8)}
+.lsplit .lpitem:first-child{border-top:0}
+.lsplit .lpitem:nth-child(even){background:rgba(127,127,127,.09)}
 .lpre{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--surface-2);font:13px/1.5 var(--font-body);white-space:pre-wrap}
 /* ---------- памятки, вики, заявки ---------- */
 .memo{max-width:640px;margin:22px 0 0;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
@@ -3077,7 +3082,7 @@ function lootDecision(k,M){
   tools.appendChild(lbtn(lootShow[k]?'Скрыть':'Показать','',()=>{lootShow[k]=!lootShow[k];renderLoot();}));
   tools.appendChild(lbtn('Копировать','',()=>copyText(lines.join('\n'))));
   head.appendChild(tools); lc.appendChild(head);
-  if(lootShow[k]){ if(!lines.length) lc.appendChild(elt('p','lp muted','Пока ничего не получено.')); else {const pre=el('pre','lpre'); pre.textContent=lines.join('\n'); lc.appendChild(pre);} }
+  if(lootShow[k]){ if(!lines.length) lc.appendChild(elt('p','lp muted','Пока ничего не получено.')); else {const box=el('div','lpre lsplit'); lines.forEach(t=>box.appendChild(elt('div','lpitem',t))); lc.appendChild(box);} }
   box.appendChild(lc);
   return box;
 }
