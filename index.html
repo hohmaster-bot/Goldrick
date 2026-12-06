@@ -2499,7 +2499,7 @@ function parseLoot(m){
     return{id,n:String(i.n||''),cs:!!i.cs,tp:String(i.tp||'').slice(0,120),gr:String(i.gr||'').slice(0,520),ml:nn(i.ml),lv:sg(i.lv),mu:sg(i.mu),fn:(typeof i.fn==='string'&&i.fn)?i.fn.slice(0,1500):null,dl:nn(i.dl),wt:nn(i.wt),ty:(typeof i.ty==='string'&&i.ty)?i.ty.slice(0,520):null,bs:nn(i.bs),nd:nn(i.nd),ds:String(i.ds||'').slice(0,600),
       ck:Object.entries(i.ck||{}).map(([cid,c])=>({id:cid,s:String((c&&c.s)||'').slice(0,60),d:nn(c&&c.d)})).sort(byId)};}).sort(byId);
   const pc={};
-  Object.keys(L.pc||{}).forEach(id=>{pc[id]={};PCOLORS.forEach(q=>{const o=L.pc[id]&&L.pc[id][q.k]; if(o&&typeof o==='object'){pc[id][q.k]={};Object.keys(o).forEach(c=>{if(o[c]==='v'||o[c]==='x'||o[c]==='c') pc[id][q.k][c]=o[c];});}});});
+  Object.keys(L.pc||{}).forEach(id=>{pc[id]={};PCOLORS.forEach(q=>{const o=L.pc[id]&&L.pc[id][q.k]; if(o&&typeof o==='object'){pc[id][q.k]={};Object.keys(o).forEach(c=>{if(o[c]==='v'||o[c]==='x'||o[c]==='c'||o[c]==='xc') pc[id][q.k][c]=o[c];});}});});
   return{open:!!L.open,rev:!!L.rev,items,pc,
     out:pcFlags(L.out),rdy:pcFlags(L.rdy),x:ex,bid,ref,draw,tf,rm,op,pt};
 }
@@ -2541,7 +2541,9 @@ function lootSyncCk(it){
   R(LP).update(u);
 }
 const lootMark=(it,k,c)=>(((loot.pc[it.id]||{})[k]||{})[c.id])||'';
-const lootGot=(it,k)=>it.ck.filter(c=>{const m=lootMark(it,k,c);return m==='v'||m==='c';}).length;
+const lootGot=(it,k)=>it.ck.filter(c=>{const m=lootMark(it,k,c);return m==='v'||m.includes('c');}).length;
+/* у предметов с МЛВЛ игрок выбирает, какие из предложенных навыков бросать: всего отметок (✓, ✗ или комфорт) не больше, чем нужно успехов; «✗» и «За комфорт» совмещаются (комфорт засчитывает проваленную проверку) */
+const lootUsed=(it,k)=>it.ck.filter(c=>lootMark(it,k,c)!=='').length;
 const lootSat=(it,k)=>lootGot(it,k)>=lootNeed(it);
 const lootOk=lootSat;
 const plOch=n=>{const a=Math.abs(n)%100,b=a%10; return a>10&&a<20?'очков':b===1?'очко':b>1&&b<5?'очка':'очков';};
@@ -2570,7 +2572,17 @@ function lootCkSet(id,cid,f,v){
 function lootCkDel(id,cid){if(isMaster()&&db){const u={}; u['items/'+id+'/ck/'+cid]=null; PCOLORS.forEach(q=>{u['pc/'+id+'/'+q.k+'/'+cid]=null;}); R(LP).update(u);}}
 function lootPc(it,k,c,val){
   if(!db||!loot.rev||me.color!==k||itemPhase(it)!=='pl') return;
-  const cur=lootMark(it,k,c), isOk=cur==='v'||cur==='c';
+  const cur=lootMark(it,k,c);
+  if(lootDiff(it)!==null){
+    const hx=cur.includes('x'), hc=cur.includes('c'); let nv=cur==='v', nx=hx, nc=hc;
+    if(val==='v'){ if(nv) nv=false; else {nv=true; nx=false; nc=false;} }
+    else if(val==='x'){ nv=false; nx=!hx; }
+    else if(val==='c'){ nv=false; nc=!hc; }
+    const nw=nv?'v':((nx?'x':'')+(nc?'c':''));
+    if(!cur&&nw&&lootUsed(it,k)>=lootNeed(it)) return;
+    R(LP+'/pc/'+it.id+'/'+k+'/'+c.id).set(nw||null); return;
+  }
+  const isOk=cur==='v'||cur==='c';
   if(!isOk&&val&&lootSat(it,k)&&cur!==val) return;       // лишний навык заблокирован
   if(!isOk&&lootSat(it,k)) return;
   R(LP+'/pc/'+it.id+'/'+k+'/'+c.id).set(cur===val?null:val);
@@ -3373,9 +3385,9 @@ function lootCheckCard(x,it,k,r){
   const meta=[]; if(dispLv(it)!==null) meta.push('ИЛВЛ '+dispLv(it)); if(it.wt) meta.push('вес '+it.wt); if(it.bs) meta.push('база '+it.bs);
   if(meta.length) card.appendChild(elt('p','lp muted',meta.join(' · ')));
   it.ck.forEach(c=>{
-    const r=el('div','lxr'), m=lootMark(it,k,c), good=m==='v'||m==='c', off=sat&&!good;
+    const r=el('div','lxr'), m=lootMark(it,k,c), good=m==='v'||m.includes('c'), off=lootDiff(it)!==null?(m===''&&lootUsed(it,k)>=lootNeed(it)):(sat&&!good);
     r.appendChild(elt('span','lxn'+(off?' off':''),c.s+' — КС '+lootDC(it,c)));
-    const mk=(txt,val,cls,tt)=>{const b=lbtn(txt,'chk'+(cls?' '+cls:'')+(m===val?' on':'')+(off?' dis':''),()=>lootPc(it,k,c,val)); b.title=tt; if(off) b.disabled=true; r.appendChild(b);};
+    const mk=(txt,val,cls,tt)=>{const b=lbtn(txt,'chk'+(cls?' '+cls:'')+((val==='v'?m==='v':m.includes(val))?' on':'')+(off?' dis':''),()=>lootPc(it,k,c,val)); b.title=tt; if(off) b.disabled=true; r.appendChild(b);};
     mk('✓','v','','Проверка пройдена'); mk('✗','x','no','Не пройдена'); mk('За комфорт','c','cmf','Засчитать за комфорт');
     card.appendChild(r);
   });
