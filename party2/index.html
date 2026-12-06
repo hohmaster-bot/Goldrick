@@ -311,7 +311,19 @@ button.ck-b:hover{background:var(--surface-2)}
 .genent ol{margin:6px 0 0;padding-left:22px;line-height:1.45}
 .genbtn[disabled]{opacity:.5;cursor:wait}
 .genlink{display:inline-block;font-size:13px;margin:0 0 2px}
-.gcm{width:min(1180px,100%)!important}
+.gcm{width:min(1000px,100%)!important}
+.gx-s{table-layout:fixed;width:100%}
+.gx-s .gx-h{width:96px;min-width:96px;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;padding:4px 6px}
+.gx-s .gx-h.on,.gx-s .gx-c.on{outline:2px solid var(--accent);outline-offset:-2px}
+.gx-s .gx-c{min-width:0;max-width:none;width:auto;padding:3px 4px;cursor:pointer;background:var(--surface)}
+.gx-s .gx-c:hover{background:var(--surface-2)}
+.gx-s .gx-c.z{opacity:.45}
+.gx-t{font-size:10.5px;line-height:1.2;max-height:2.6em;overflow:hidden;overflow-wrap:anywhere}
+.gx-m{display:flex;justify-content:space-between;gap:4px;margin-top:2px;font-size:9px;color:var(--muted)}
+.gx-b{font-weight:700;color:var(--accent)}
+.gx-ed{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.gx-ed .gx-edt{flex:1 1 240px;min-width:160px}
+.gx-wrap{max-height:46vh}
 .gc-hint{margin:2px 0 8px;font-size:12px}
 .gc-opt,.gc-o{font-size:13px}
 .gc-opt{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:6px 0 10px}
@@ -389,7 +401,8 @@ button.ck-b:hover{background:var(--surface-2)}
 .lootwrap{margin-top:4px}
 .lt2 td.no{width:1%;text-align:center;color:var(--muted);font-weight:700}
 .lt2 td.nm{min-width:170px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
-.lt2 td.nm .lvl{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.lt2 td.nm .lvl{font-size:13px;color:var(--fg);font-weight:600;white-space:nowrap}
+.lroll{font-size:13px;font-weight:600;color:var(--fg);white-space:normal;overflow-wrap:anywhere}
 .lxd summary{cursor:pointer}
 .lxd[open] .lxs{display:block;margin-top:3px}
 .lt2 td.bc{text-align:center;min-width:64px;font-variant-numeric:tabular-nums}
@@ -2537,7 +2550,7 @@ async function genItemText(int,l){
   if(!l||!l.it.length) return '';
   const i=await genPick(int,l.it); if(i<0) return '';
   const it=l.it[i]; let t=it.n;
-  if(it.x&&it.x.length){const j=await genPick(int,it.x); if(j>=0) t=it.x[j].n+' ('+it.n+')';}
+  if(it.x&&it.x.length){const j=await genPick(int,it.x); if(j>=0) t=it.n+': '+it.x[j].n;}
   return t;
 }
 async function genRoll(int,cfg){
@@ -2546,10 +2559,11 @@ async function genRoll(int,cfg){
   const flat=[]; cfg.rows.forEach(r=>r.cells.forEach(x=>flat.push({r,x,w:x.w})));
   const k=await genPick(int,flat); if(k<0) throw new Error('zero weights');
   const r=flat[k].r, x=flat[k].x;
-  let full=r.c+': '+x.t, name=r.c+': '+genShort(r.c,x.t);
-  const add=async l=>{ if(!l) return; const v=await genItemText(int,l); if(v){full+=' — '+l.lb+': '+v; name+=' — '+v;} };
+  const vals=[];
+  const add=async l=>{ if(!l) return; const v=await genItemText(int,l); if(v) vals.push(v); };
   if(r.l&&cfg.auto[r.l]!==false) await add(cfg.lists[r.l]);
   if(x.s) await add(cfg.lists[x.s]);
+  const vs=vals.length?' ('+vals.join(', ')+')':'', full=r.c+': '+x.t+vs, name=(r.c+': '+genShort(r.c,x.t)+vs).slice(0,80);
   return{d:k+1,cursed,name:name.slice(0,80),full,tp:(r.c+': '+genShort(r.c,x.t)).slice(0,120)};
 }
 /* ===== LOOTGEN-PURE-END ===== */
@@ -2603,7 +2617,7 @@ async function genRun(n){
 function genSettings(){
   openModal((m,close)=>{
     m.classList.add('gcm');
-    let dr=JSON.parse(JSON.stringify(genCur())), tabK='tbl', msg='', confirmReset=false, pctFns=[];
+    let sel=null, dr=JSON.parse(JSON.stringify(genCur())), tabK='tbl', msg='', confirmReset=false, pctFns=[];
     const head=el('div','gc-head'); m.appendChild(head);
     const opt=el('div','gc-opt'); m.appendChild(opt);
     const tabs=el('div','gc-tabs'); m.appendChild(tabs);
@@ -2639,29 +2653,46 @@ function genSettings(){
     }
     /* --- главная таблица, как лист «Сток» --- */
     function tableTab(){
-      body.appendChild(elt('p','muted gc-hint','Строки — категории, ячейки — виды предметов (нумерация как в Excel). Под названием: вес, список для подбр872 (тег, материал и т.д.), «×» убрать. У строки справа выберите список для авто-определения (оружие / броня / слот).'.replace('подбр872','подбора')));
-      const wrap=el('div','gx-wrap'), tb=el('table','gx'); wrap.appendChild(tb);
-      let n=0; const cellsAll=dr.rows.reduce((a,r)=>a.concat(r.cells),[]);
-      const upd=()=>{const tot=sumW(cellsAll); pctFns.forEach(f=>f(tot));};
+      body.appendChild(elt('p','muted gc-hint','Схема таблицы «Сток». Нажмите на ячейку или на название строки — сверху откроется редактор: текст, вес, список для подброса, «×» убрать. Номера как в Excel.'));
+      const cellsAll=dr.rows.reduce((a,r)=>a.concat(r.cells),[]);
+      const tot=()=>sumW(cellsAll);
+      const wrap=el('div','gx-wrap'), tb=el('table','gx gx-s'); wrap.appendChild(tb);
+      let n=0; const cellEls=new Map();
+      const isSel=(ri,ci)=>sel&&sel.ri===ri&&sel.ci===ci;
       dr.rows.forEach((r,ri)=>{
-        const tr=el('tr'), th=el('th','gx-h');
-        th.appendChild(txt(r.c,'gc-t gx-cat',v=>{r.c=v;},40));
-        const ln=el('div','gx-hl'); const sel=listOpts(r.l,'без авто'); sel.title='Авто-определение: какой список добавлять к предмету этой категории'; sel.addEventListener('change',()=>{r.l=sel.value;});
-        ln.append(sel, xbtn(()=>{dr.rows.splice(ri,1); renderBody();},'Убрать строку')); th.appendChild(ln); tr.appendChild(th);
+        const tr=el('tr'), th=el('th','gx-h'+(isSel(ri,-1)?' on':''));
+        th.textContent=r.c; th.title='Править строку'; th.addEventListener('click',()=>{sel={ri,ci:-1}; renderBody();}); tr.appendChild(th);
         r.cells.forEach((x,ci)=>{
-          n++; const td=el('td','gx-c'), top=el('div','gx-top');
-          top.appendChild(elt('span','gx-n',String(n)));
-          const ta=el('textarea','gx-ta'); ta.rows=3; ta.maxLength=120; ta.value=x.t; ta.addEventListener('input',()=>{x.t=ta.value.replace(/[\r\n]+/g,' ');}); top.appendChild(ta); td.appendChild(top);
-          const bt=el('div','gx-bt'); const pc=el('span','gx-p'); const w=num(x.w,'30px',v=>{x.w=v; upd();}); w.title='Вес';
-          const s=listOpts(x.s,'—'); s.title='Подбросить ещё из списка'; s.addEventListener('change',()=>{x.s=s.value;});
-          bt.append(w,pc,s,xbtn(()=>{r.cells.splice(ci,1); renderBody();},'Убрать ячейку')); td.appendChild(bt);
-          pctFns.push(tot=>{pc.textContent=pct(x.w,tot);}); tr.appendChild(td);
+          n++; const td=el('td','gx-c'+(isSel(ri,ci)?' on':'')+(x.w===0?' z':''));
+          const t=elt('div','gx-t',x.t); td.appendChild(t);
+          const meta=el('div','gx-m'); meta.appendChild(elt('span','gx-n',String(n)));
+          const tg=[]; if(x.w!==1) tg.push('×'+x.w); if(x.s&&dr.lists[x.s]) tg.push(dr.lists[x.s].lb);
+          if(tg.length) meta.appendChild(elt('span','gx-b',tg.join(' · ')));
+          td.appendChild(meta); td.addEventListener('click',()=>{sel={ri,ci}; renderBody();}); cellEls.set(x,t); tr.appendChild(td);
         });
-        const ta=el('td','gx-add'); ta.appendChild(lbtn('+','gx-plus',()=>{r.cells.push({t:'Новая позиция',w:1,s:''}); renderBody();})); tr.appendChild(ta);
         tb.appendChild(tr);
       });
-      body.appendChild(wrap); upd();
-      body.appendChild(lbtn('+ Категория (строка)','gx-addrow',()=>{dr.rows.push({c:'Новая категория',l:'',cells:[{t:'Новая позиция',w:1,s:''}]}); renderBody();}));
+      /* редактор выбранного — над таблицей, чтобы был виден сразу */
+      const ed=el('div','gx-ed'); body.appendChild(ed); body.appendChild(wrap);
+      const r=sel&&dr.rows[sel.ri];
+      if(!r){ed.appendChild(elt('p','muted gc-hint','Ничего не выбрано.'));}
+      else if(sel.ci<0){
+        ed.appendChild(elt('b','','Строка'));
+        ed.appendChild(txt(r.c,'gc-t',v=>{r.c=v;},40));
+        const lab=el('label','gc-o'); lab.append('Авто-определение: '); const s=listOpts(r.l,'без авто'); s.addEventListener('change',()=>{r.l=s.value;}); lab.appendChild(s); ed.appendChild(lab);
+        ed.appendChild(lbtn('+ Ячейка','',()=>{r.cells.push({t:'Новая позиция',w:1,s:''}); sel={ri:sel.ri,ci:r.cells.length-1}; renderBody();}));
+        ed.appendChild(lbtn('Убрать строку','',()=>{dr.rows.splice(sel.ri,1); sel=null; renderBody();}));
+      }else{
+        const x=r.cells[sel.ci];
+        if(!x){sel=null; return renderBody();}
+        ed.appendChild(elt('b','',r.c+' · №'+(dr.rows.slice(0,sel.ri).reduce((a,q)=>a+q.cells.length,0)+sel.ci+1)));
+        const ti=txt(x.t,'gc-t gx-edt',v=>{x.t=v; const e=cellEls.get(x); if(e) e.textContent=v;},120); ed.appendChild(ti);
+        const wl=el('label','gc-o'); wl.append('Вес: '); const pc=el('span','gx-p'); wl.appendChild(num(x.w,'44px',v=>{x.w=v; pc.textContent=pct(x.w,tot());})); wl.appendChild(pc); pc.textContent=pct(x.w,tot()); ed.appendChild(wl);
+        const sl=el('label','gc-o'); sl.append('Подбросить из списка: '); const s=listOpts(x.s,'—'); s.addEventListener('change',()=>{x.s=s.value;}); sl.appendChild(s); ed.appendChild(sl);
+        ed.appendChild(lbtn('Готово','primary',()=>{renderBody();}));
+        ed.appendChild(lbtn('Убрать ячейку','',()=>{r.cells.splice(sel.ci,1); sel=null; renderBody();}));
+      }
+      body.appendChild(lbtn('+ Категория (строка)','gx-addrow',()=>{dr.rows.push({c:'Новая категория',l:'',cells:[{t:'Новая позиция',w:1,s:''}]}); sel={ri:dr.rows.length-1,ci:0}; renderBody();}));
     }
     /* --- списки --- */
     function itemRows(arr,host,deep){
@@ -2863,15 +2894,16 @@ const lbtn=(txt,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''));b.type='bu
 function lootAdminBox(it,editing){
   const box=el('div','lxf');
   if(!editing){
-    const a=[]; if(it.gr) a.push('выпало: '+it.gr); if(it.cs) a.push('☠ проклятый'); if(it.bs) a.push('база '+it.bs);
+    if(it.gr||it.cs) box.appendChild(elt('div','lroll',(it.gr||'')+(it.cs?' ☠':'')));
+    const a=[]; if(it.bs) a.push('база '+it.bs);
     if(it.ds.trim()) a.push(it.ds.trim());
     if(it.ck.length) a.push('проверки ('+lootNeed(it)+' из '+it.ck.length+'): '+it.ck.map(c=>c.s+' КС '+lootDC(it,c)).join(', '));
-    if(!a.length) return document.createDocumentFragment();
+    if(!a.length) return box.childNodes.length?box:document.createDocumentFragment();
     box.appendChild(elt('div','muted lxs',a.join(' · '))); return box;
   }
   const num=(lab,val,f,ph)=>{const w=el('label','lxl'); w.appendChild(document.createTextNode(lab+' ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=val===null?'':val; if(ph!==undefined) i.placeholder=ph; i.addEventListener('change',()=>lootItemSet(it.id,f,i.value)); w.appendChild(i); return w;};
   box.appendChild(elt('div','muted lxs','ИЛВЛ видят все. Остальное — только мастер, игроку откроется после выдачи.'));
-  if(it.gr){const g=el('div','lxr'); g.appendChild(elt('span','muted lxs','Выпало: '+it.gr+(it.cs?' ☠':''))); g.appendChild(lbtn('→ в название','',()=>{lootRename(it.id,it.gr.slice(0,80));})); box.appendChild(g);}
+  if(it.gr){const g=el('div','lxr'); g.appendChild(elt('span','lroll',it.gr+(it.cs?' ☠':''))); g.appendChild(lbtn('→ в название','',()=>{lootRename(it.id,it.gr.slice(0,80));})); box.appendChild(g);}
   const r1=el('div','lxr'); r1.appendChild(num('ИЛВЛ',it.lv,'lv')); r1.appendChild(num('База',it.bs,'bs')); box.appendChild(r1);
   const ds=el('input','m-in'); ds.type='text'; ds.value=it.ds; ds.placeholder='Описание от ГМа'; ds.size=28; ds.addEventListener('change',()=>lootItemSet(it.id,'ds',ds.value)); box.appendChild(ds);
   it.ck.forEach(c=>{
