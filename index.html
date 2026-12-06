@@ -328,6 +328,7 @@ button.ck-b:hover{background:var(--surface-2)}
 
 .genbox{margin:6px 0 14px}
 .genbox .m-sq{width:52px;text-align:center}
+.genlv{font-size:13px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
 .genstat{margin:4px 0 0;font-size:13px}
 .genstat.bad{color:var(--court-red,#c0392b);font-weight:600}
 .genlog{margin-top:8px;font-size:13px}
@@ -335,6 +336,7 @@ button.ck-b:hover{background:var(--surface-2)}
 .genent{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;background:var(--surface)}
 .genh{font-weight:600;margin-bottom:2px}
 .genent ol{margin:6px 0 0;padding-left:22px;line-height:1.45}
+.genent{overflow-x:auto}.genent li{white-space:nowrap}
 .genbtn[disabled]{opacity:.5;cursor:wait}
 .rthread{display:grid;gap:6px;margin:8px 0}
 .rmsg{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--surface-2);max-width:92%}
@@ -2631,7 +2633,7 @@ async function genRoll(int,cfg){
 
 /* ---------- рандом лута: единственный источник — NIST Randomness Beacon 2.0 ---------- */
 const GEN_URL='https://beacon.nist.gov/beacon/2.0/pulse/last';
-let genBusy=false, genCount='5', genMsg={t:'',bad:false}, genLog=[], genConf=null, genDef=null;
+let genBusy=false, genCount='5', genLv='', genMsg={t:'',bad:false}, genLog=[], genConf=null, genDef=null;
 const genCur=()=>genConf||genDef||(genDef=genDefault());
 function parseGenConf(m){try{const s=m&&m.genconf; if(typeof s!=='string'||!s) return null; return genNorm(JSON.parse(s));}catch(e){return null;}}
 function parseGenLog(m){
@@ -2651,6 +2653,7 @@ async function genPulse(){
 }
 function genSetMsg(t,bad){genMsg={t,bad:!!bad}; const e=document.getElementById('genStat'); if(e){e.textContent=t; e.classList.toggle('bad',!!bad);} }
 async function genRun(n){
+  const lv=genLv===''?null:Math.min(99,parseInt(genLv,10)||0);
   if(!isMaster()||!db||genBusy) return;
   n=Math.min(50,Math.max(1,n|0)); genBusy=true; genSetMsg('Запрашиваем случайное число у NIST…');
   document.querySelectorAll('.genbtn').forEach(b=>b.disabled=true);
@@ -2663,11 +2666,11 @@ async function genRun(n){
     const int=genStream(p.ov,s), out=[];
     for(let i=0;i<n;i++) out.push(await genRoll(int,cfg));
     const u={};
-    out.forEach(r=>{const k=R(LP+'/items').push().key; u['loot/items/'+k]=genItemRec(r);});
+    out.forEach(r=>{const k=R(LP+'/items').push().key; const rec=genItemRec(r); if(lv!==null) rec.lv=lv; u['loot/items/'+k]=rec;});
     u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n,cf,res:out.map(r=>r.d+(r.cursed?'☠':'')+' | '+r.full)};
     if(genConf) u['genconfs/'+cf]=JSON.stringify(cfg);
     await R('board/main').update(u);
-    genSetMsg('Готово: позиций создано — '+n+'. Число NIST №'+p.pi+'.');
+    genSetMsg('Готово: позиций создано — '+n+(lv!==null?', ИЛВЛ '+lv:'')+'. Число NIST №'+p.pi+'.');
   }catch(e){
     if(e&&e.message==='zero weights') genSetMsg('В настройках рандома у всех позиций таблицы вес 0 — бросать нечего. Откройте «Настройки рандома».',true);
     else genSetMsg(stage==='nist'?'Не удалось получить случайное число от NIST (нет интернета или сервис недоступен). Позиции не созданы, попробуйте ещё раз.':'Не удалось сохранить позиции. Попробуйте ещё раз.',true);
@@ -2819,8 +2822,11 @@ function genPanel(){
   const n=el('input','m-sq'); n.type='text'; n.inputMode='numeric'; n.size=3; n.maxLength=2; n.value=genCount; n.setAttribute('aria-label','Сколько позиций');
   n.addEventListener('input',()=>{genCount=n.value.replace(/\D/g,'').slice(0,2);});
   const bN=lbtn('Рандом ×','genbtn',()=>genRun(parseInt(genCount,10)||0)); bN.title='Создать столько случайных позиций (до 50)';
+  const lw=el('label','genlv'); lw.append('ИЛВЛ ');
+  const li=el('input','m-sq'); li.type='text'; li.inputMode='numeric'; li.size=3; li.maxLength=2; li.value=genLv; li.placeholder='—'; li.setAttribute('aria-label','ИЛВЛ создаваемых позиций (пусто — не ставить)'); li.title='ИЛВЛ для всех создаваемых позиций. Пусто — не ставить.';
+  li.addEventListener('input',()=>{genLv=li.value.replace(/\D/g,'').slice(0,2);}); lw.appendChild(li);
   const bS=lbtn('Настройки рандома','',genSettings); bS.title='Таблица, списки, веса, авто-определение';
-  row.append(b1,bN,n,bS); box.appendChild(row);
+  row.append(b1,bN,n,lw,bS); box.appendChild(row);
   const lk=el('a','genlink'); lk.href='https://docs.google.com/spreadsheets/d/12nnYhczJS_0y-Rr_n2GyZBBySZU88xYWUwO4Q5V-cr4/edit?gid=1839357524#gid=1839357524'; lk.target='_blank'; lk.rel='noopener noreferrer'; lk.textContent='Таблица правил лута (Google Sheets) ↗'; box.appendChild(lk);
   const st=elt('p','muted genstat'+(genMsg.bad?' bad':''),genMsg.t||'Случайные числа берутся у NIST Randomness Beacon. Шансы заданы в настройках'+(genConf?' (изменены).':' (по умолчанию равные).')); st.id='genStat'; box.appendChild(st);
   if(genBusy) box.querySelectorAll('.genbtn').forEach(b=>b.disabled=true);
