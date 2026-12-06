@@ -314,6 +314,7 @@ button.ck-b:hover{background:var(--surface-2)}
 .genent{overflow-x:auto}.genent li{white-space:nowrap}
 .genent .genedit{font-size:12px;padding:2px 6px}
 .lt2 td.ml{text-align:center;width:1%;min-width:56px;font-weight:600}
+.lcost{margin:4px 0}
 .lxf>.lxn{font-size:calc(1em + 2px)}
 .lcard.rq>.lxf{margin-top:14px;padding:12px 10px;border:1px solid var(--line);border-top:3px solid var(--fg);border-radius:8px;background:var(--surface-2);align-items:stretch}
 .lcard.rq>.lxf>.lxn{padding-bottom:4px}
@@ -2970,8 +2971,25 @@ function lootTyRow(it){
   }else tr0.appendChild(lbtn('Показать игроку тип','',()=>lootItemSet(it.id,'ty',it.gr||'—')));
   return tr0;
 }
-function lootAdminBox(it,editing){
+/* напоминание ГМу: выкуп предмета ИЛВЛ 4+ — 40% плюс 10% за каждый уровень, на который предмет выше персонажа (ниже — минус 10%), минимум 10% */
+const lootPct=(il,cl)=>Math.max(10,40+10*(il-cl));
+const LOOT_COST_NOTE='40% базово, ±10% за уровень разницы, минимум 10%, платить можно не только деньгами. Необязательно деньгами. Другими вещами, мощью ростков, ОВ, статы, ОС, экспа, комфорт и пр.';
+function lootCostBtn(it,k){
+  const il=dispLv(it); if(il===null||il<4||!k||!mainData[k]) return null;
+  const chs=mainData[k].chars.filter(c=>c.lv!==null); if(!chs.length) return null; const w=el('div','lcost');
+  w.appendChild(elt('b','','Стоимость выкупа предмета:'));
+  const ib=el('button','ib info'); ib.type='button'; ib.textContent='i'; ib.title=LOOT_COST_NOTE; ib.setAttribute('aria-label','Как считается стоимость выкупа');
+  ib.onclick=()=>openModal((m,close)=>{
+    m.innerHTML='<h3>Стоимость выкупа</h3>'; m.appendChild(elt('p','',LOOT_COST_NOTE));
+    const cb=el('button','btn'); cb.type='button'; cb.textContent='Закрыть'; cb.onclick=close; m.appendChild(cb);
+  });
+  w.appendChild(document.createTextNode(' ')); w.appendChild(ib);
+  chs.forEach(c=>w.appendChild(elt('div','',(c.ch||'Персонаж')+' '+lootPct(il,c.lv)+'% (лвл '+c.lv+')')));
+  return w;
+}
+function lootAdminBox(it,editing,own){
   const box=el('div','lxf'), auto=it.ml!==null; lootSyncCk(it);
+  {const cb=lootCostBtn(it,own); if(cb) box.appendChild(cb);}
   if(!editing){
     lootRollEls(it).forEach(x=>box.appendChild(x));
     box.appendChild(lootTyRow(it));
@@ -3117,7 +3135,7 @@ function renderLoot(){
     const nm=el('td','nm');
     if(editing){const inp=el('input','m-in'); inp.type='text'; inp.value=it.n; inp.placeholder='Название предмета'; inp.dataset.fid=it.id; inp.size=28; inp.addEventListener('change',()=>lootRename(it.id,inp.value)); nm.appendChild(inp);}
     else nm.textContent=it.n||'—';
-    if(master) nm.appendChild(lootAdminBox(it,editing));
+    if(master) nm.appendChild(lootAdminBox(it,editing,s?lootOwner(it,s):null));
     tr.appendChild(nm);
     {const tm=el('td','ml');
       if(editing){const inp=el('input','m-sq'); inp.type='text'; inp.inputMode='numeric'; inp.size=3; inp.value=it.ml===null?'':it.ml; inp.setAttribute('aria-label','МЛВЛ позиции '+(i+1)); inp.addEventListener('change',()=>lootItemSet(it.id,'ml',inp.value)); tm.appendChild(inp);}
