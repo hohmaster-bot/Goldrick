@@ -3487,6 +3487,7 @@ function lootReqCard(r,master){
       items.forEach(([x,it])=>{if(!it||it.ds.trim()) return; const w=el('div','lxf'); w.appendChild(elt('div','lxn',reqLine(x.i,x)+(it.lv!==null?' (ИЛВЛ '+it.lv+')':'')+(it.ck.length?'':' — автоопознан')));
         if(it.fn) w.appendChild(elt('p','lp','Из холодильника, описание игрока: '+it.fn));
         lootRollEls(it).forEach(x=>w.appendChild(x));
+        {const nr=el('div','lxr'); [['Вес','wt',it.wt],['База','bs',it.bs]].forEach(([lab,f,v])=>{const l=el('label','lxl'); l.appendChild(document.createTextNode(lab+' ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=v===null?'':v; i.addEventListener('change',()=>lootItemSet(it.id,f,i.value)); l.appendChild(i); nr.appendChild(l);}); w.appendChild(nr);}
         const ta=el('textarea','m-in rta'); ta.rows=3; ta.placeholder='Описание предмета'; ta.maxLength=600; ta.value=lootDesc[r.id+'|'+x.id]!==undefined?lootDesc[r.id+'|'+x.id]:it.ds;
         ta.addEventListener('input',()=>{lootDesc[r.id+'|'+x.id]=ta.value;}); w.appendChild(ta); c.appendChild(w);});
       row.appendChild(lbtn('Отправить игроку','primary',()=>lootGmFinal(r)));
