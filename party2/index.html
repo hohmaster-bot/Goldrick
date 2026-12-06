@@ -401,9 +401,9 @@ button.ck-b:hover{background:var(--surface-2)}
 #lootBody{max-width:1100px}
 .lootwrap{margin-top:4px}
 .lt2 td.no{width:1%;text-align:center;color:var(--muted);font-weight:700}
-.lt2 td.nm{min-width:170px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
+.lt2 td.nm{min-width:170px;white-space:normal;overflow-wrap:anywhere}
 .lt2 td.nm .lvl{font-size:13px;color:var(--fg);font-weight:600;white-space:nowrap}
-.lroll{font-size:13px;font-weight:400;color:var(--fg);white-space:normal;overflow-wrap:anywhere}
+.lroll{font-size:13px;font-weight:400;color:var(--fg);white-space:nowrap}
 .lxd summary{cursor:pointer}
 .lxd[open] .lxs{display:block;margin-top:3px}
 .lt2 td.bc{text-align:center;min-width:64px;font-variant-numeric:tabular-nums}
@@ -2558,16 +2558,21 @@ async function genItemText(int,l){
 }
 async function genRoll(int,cfg){
   cfg=cfg||genDefault();
-  const cursed=cfg.curse>0&&(await int(100))<cfg.curse;
+  /* проклятый предмет — отдельная позиция главной таблицы (последняя, по умолчанию 100-я из 100); вес = cfg.curse */
   const flat=[]; cfg.rows.forEach(r=>r.cells.forEach(x=>flat.push({r,x,w:x.w})));
-  const o={}, k=await genPick(int,flat,o); if(k<0) throw new Error('zero weights');
+  const cells=flat.slice(); if(cfg.curse>0) flat.push({curse:true,w:cfg.curse});
+  let o={}, k=await genPick(int,flat,o); if(k<0) throw new Error('zero weights');
+  const cursed=!!flat[k].curse, d=k+1; let pre='';
+  /* выпала проклятая позиция — пишем её и кидаем d100 заново по всей таблице; снова 100 — снова пишем и кидаем */
+  if(!cells.some(c=>c.w>0)) throw new Error('zero weights');
+  while(flat[k].curse){ pre+='Проклятый предмет ('+Math.ceil((o.r+1)/o.tot*100)+'%) + '; o={}; k=await genPick(int,flat,o); }
   const r=flat[k].r, x=flat[k].x, pct=Math.ceil((o.r+1)/o.tot*100);
   const vals=[];
   const add=async l=>{ if(!l) return; (await genItemText(int,l)).forEach(v=>vals.push(v)); };
   if(r.l&&cfg.auto[r.l]!==false) await add(cfg.lists[r.l]);
   if(x.s) await add(cfg.lists[x.s]);
-  const vs=vals.map(v=>' + '+v).join(''), full=r.c+', '+x.t+' ('+pct+'%)'+vs, name=(r.c+': '+genShort(r.c,x.t)+vs).slice(0,80);
-  return{d:k+1,cursed,name:name.slice(0,80),full,tp:(r.c+': '+genShort(r.c,x.t)).slice(0,120)};
+  const vs=vals.map(v=>' + '+v).join(''), full=pre+r.c+', '+x.t+' ('+pct+'%)'+vs, name=(r.c+': '+genShort(r.c,x.t)+vs).slice(0,80);
+  return{d,cursed,name:name.slice(0,80),full,tp:(r.c+': '+genShort(r.c,x.t)).slice(0,120)};
 }
 /* ===== LOOTGEN-PURE-END ===== */
 
@@ -2638,7 +2643,7 @@ function genSettings(){
       head.innerHTML=''; head.appendChild(elt('h3','','Настройки рандома'));
       head.appendChild(elt('p','muted gc-hint','Вес 1 у всех позиций = равные шансы. Вес 2 — вдвое чаще, 0 — позиция не выпадает. Шанс (%) считается от суммы весов. Число для выбора берётся из того же источника NIST.'));
       opt.innerHTML='';
-      const c=el('label','gc-o'); c.append('Шанс проклятого предмета, %: '); c.appendChild(num(dr.curse,'44px',v=>{dr.curse=Math.min(50,v);},50)); opt.appendChild(c);
+      const c=el('label','gc-o'); c.append('Вес позиции «Проклятый предмет» (последняя в главной таблице; 1 из 100 = 1%): '); c.appendChild(num(dr.curse,'44px',v=>{dr.curse=Math.min(50,v);},50)); opt.appendChild(c);
       const a=el('span','gc-o'); a.append('Авто-определение вида: ');
       [['wp','оружия'],['ar','брони'],['sl','слота']].forEach(([k,t])=>{
         const l=el('label','gc-ck'); const cb=el('input'); cb.type='checkbox'; cb.checked=dr.auto[k]!==false; cb.addEventListener('change',()=>{dr.auto[k]=cb.checked;});
