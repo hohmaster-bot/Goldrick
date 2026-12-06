@@ -3397,13 +3397,18 @@ function lootCheckCard(x,it,k,r){
       card.appendChild(elt('p','lp',it.ds.trim())); if(it.cs) card.appendChild(elt('p','lp','☠ Проклятый предмет'));
     }else card.appendChild(elt('p','lp','Предмет авто опознан! Повезло!'));
   }
-  if(r&&me.role==='player'&&me.color===k&&r.lp==='pl'&&r.st==='open'){const fr=el('div','lrow'); const fb=lbtn('В холодильник','',()=>fridgeAdd(r,x)); fb.title='Отложить предмет, не проходя проверки сейчас. Вскрыть можно во вкладке «Холодильник»'; fr.appendChild(fb); card.appendChild(fr);}
+  if(r&&me.role==='player'&&me.color===k&&r.lp==='pl'&&r.st==='open'){if(fzDraft[x.id]===undefined){const fr=el('div','lrow'); const fb=lbtn('В холодильник','',()=>{fzDraft[x.id]=''; renderReq();}); fb.title='Отложить предмет, не проходя проверки сейчас. Вскрыть можно во вкладке «Холодильник»'; fr.appendChild(fb); card.appendChild(fr);}
+    else{
+      const ta=el('textarea','m-in rta'); ta.rows=2; ta.maxLength=1500; ta.placeholder='Опишите: когда, где, с кого и как вы получили этот лут'; ta.value=fzDraft[x.id]; ta.addEventListener('input',()=>{fzDraft[x.id]=ta.value;}); card.appendChild(ta);
+      const fr=el('div','lrow'); fr.appendChild(lbtn('В холодильник','primary',()=>fridgeAdd(r,x,fzDraft[x.id]))); fr.appendChild(lbtn('Отмена','',()=>{delete fzDraft[x.id]; renderReq();})); card.appendChild(fr);
+    }}
   return card;
 }
 /* ---------- холодильник ---------- */
-function fridgeAdd(r,x){
+const fzDraft={};
+function fridgeAdd(r,x,note){
   if(!db||me.role!=='player'||r.k!==me.color||r.lp!=='pl'||r.st!=='open') return;
-  const u={}; u['fridge/'+r.k+'/'+x.id]={ts:Date.now(),i:x.i,note:''};
+  const u={}; u['fridge/'+r.k+'/'+x.id]={ts:Date.now(),i:x.i,note:String(note||'').slice(0,1500)}; delete fzDraft[x.id];
   if(r.li.length<=1) u['req/'+r.id]=null; else u['req/'+r.id+'/li/'+x.id]=null;
   R('board/main').update(u); toast('Предмет в холодильнике');
 }
@@ -3445,8 +3450,9 @@ function renderFridge(){
       const card=el('div','lcard lchk'), h=el('div','lch'); h.appendChild(elt('span','',reqLine(f.i,it)));
       if(own){const lb=el('label','lxl'), cb=el('input'); cb.type='checkbox'; cb.checked=!!fzSel[id]; cb.addEventListener('change',()=>{fzSel[id]=cb.checked; renderFridge();}); lb.appendChild(cb); lb.appendChild(document.createTextNode(' выбрать')); h.appendChild(lb);}
       card.appendChild(h);
-      const meta=[]; if(dispLv(it)!==null) meta.push('ИЛВЛ '+dispLv(it)); if(it.wt) meta.push('вес '+it.wt); if(it.bs) meta.push('база '+it.bs); if(it.ck.length) meta.push('проверок: '+it.ck.length);
-      if(meta.length) card.appendChild(elt('p','lp muted',meta.join(' · ')));
+      const meta=[]; if(dispLv(it)!==null) meta.push('ИЛВЛ '+dispLv(it)); if(it.wt) meta.push('вес '+it.wt); if(it.bs) meta.push('база '+it.bs); if(meta.length) card.appendChild(elt('p','lp muted',meta.join(' · ')));
+      if(it.ck.length) card.appendChild(elt('p','lp','Проверки: нужно пройти '+lootNeed(it)+' из '+it.ck.length+' — '+it.ck.map(c=>c.s+' (КС '+lootDC(it,c)+')').join(', ')));
+      else card.appendChild(elt('p','lp muted','Проверки не нужны'));
       const ta=el('textarea','m-in rta'); ta.rows=2; ta.maxLength=1500; ta.value=f.note; ta.placeholder='Когда, где, с кого и как получили этот лут'; ta.readOnly=!own;
       if(own) ta.addEventListener('change',()=>fridgeNote(k,id,ta.value));
       card.appendChild(ta);
