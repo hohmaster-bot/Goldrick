@@ -336,6 +336,7 @@ button.ck-b:hover{background:var(--surface-2)}
 .genent{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;background:var(--surface)}
 .genh{font-weight:600;margin-bottom:2px}
 .genent ol{margin:6px 0 0;padding-left:22px;line-height:1.45}
+.genent .genedit{font-size:12px;padding:2px 6px}
 .genent{overflow-x:auto}.genent li{white-space:nowrap}
 .genbtn[disabled]{opacity:.5;cursor:wait}
 .rthread{display:grid;gap:6px;margin:8px 0}
@@ -435,6 +436,7 @@ button.ck-b:hover{background:var(--surface-2)}
 .lootwrap{margin-top:4px}
 .lt2 td.no{width:1%;text-align:center;color:var(--muted);font-weight:700}
 .lt2 td.nm{min-width:170px;white-space:normal;overflow-wrap:anywhere}
+.lt2 td.ml{text-align:center;width:1%;min-width:56px;font-weight:600}
 .lt2 td.nm .lvl{font-size:13px;color:var(--fg);font-weight:600;white-space:nowrap}
 .lroll{font-size:13px;font-weight:400;color:var(--fg);white-space:nowrap}
 .lt2 td.bc{text-align:center;min-width:64px;font-variant-numeric:tabular-nums}
@@ -2471,9 +2473,9 @@ function parseLoot(m){
   Object.keys(L.tf||{}).forEach(id=>{if(PCK[L.tf[id]]) tf[id]=String(L.tf[id]);});
   Object.keys(L.op||{}).forEach(id=>{if(L.op[id]) op[id]=1;});
   Object.keys(L.pt||{}).forEach(id=>{if(PCK[L.pt[id]]) pt[id]=String(L.pt[id]);});
-  const nn=v=>{const n=numOrNull(v); return n===null||n<0?null:Math.floor(n);};
+  const nn=v=>{const n=numOrNull(v); return n===null||n<0?null:Math.floor(n);}, sg=v=>{const n=numOrNull(v); return n===null?null:Math.trunc(n);};
   const items=Object.entries(L.items||{}).map(([id,i])=>{i=i||{};
-    return{id,n:String(i.n||''),cs:!!i.cs,tp:String(i.tp||'').slice(0,120),gr:String(i.gr||'').slice(0,400),lv:nn(i.lv),bs:nn(i.bs),nd:nn(i.nd),ds:String(i.ds||'').slice(0,600),
+    return{id,n:String(i.n||''),cs:!!i.cs,tp:String(i.tp||'').slice(0,120),gr:String(i.gr||'').slice(0,520),ml:nn(i.ml),lv:sg(i.lv),dl:nn(i.dl),wt:nn(i.wt),ty:(typeof i.ty==='string'&&i.ty)?i.ty.slice(0,520):null,bs:nn(i.bs),nd:nn(i.nd),ds:String(i.ds||'').slice(0,600),
       ck:Object.entries(i.ck||{}).map(([cid,c])=>({id:cid,s:String((c&&c.s)||'').slice(0,60),d:nn(c&&c.d)})).sort(byId)};}).sort(byId);
   const pc={};
   Object.keys(L.pc||{}).forEach(id=>{pc[id]={};PCOLORS.forEach(q=>{const o=L.pc[id]&&L.pc[id][q.k]; if(o&&typeof o==='object'){pc[id][q.k]={};Object.keys(o).forEach(c=>{if(o[c]==='v'||o[c]==='x'||o[c]==='c') pc[id][q.k][c]=o[c];});}});});
@@ -2497,15 +2499,31 @@ function itemStatus(it,M){
   return{st:eff.length>1?'tie':'win',eff,T,top,tied};
 }
 /* действия */
-const lootDC=(it,c)=>c.d!==null?c.d:15+(it.lv||0);
-const lootNeed=it=>it.ck.length?Math.min(it.ck.length,it.nd!==null?it.nd:it.ck.length):0;
+/* МЛВЛ — уровень монстра (его видят все), ИЛВЛ — реальный уровень предмета (может быть ≤0). Проверок нужно |ИЛВЛ−МЛВЛ|, мастер предлагает на 1 больше; нет разницы — предмет автоопознан */
+const lootDiff=it=>it.ml===null?null:Math.abs((it.lv===null?it.ml:it.lv)-it.ml);
+const lootOffer=it=>{const d=lootDiff(it); return d===null?null:(d?d+1:0);};
+const dispLv=it=>{if(it.dl!==null) return it.dl; const v=it.lv!==null?it.lv:it.ml; return v===null?null:Math.max(1,v);};
+const lootDC=(it,c)=>c.d!==null?c.d:Math.max(15,15+(it.lv||0));
+const lootNeed=it=>{const d=lootDiff(it); if(d!==null) return Math.min(it.ck.length,d); return it.ck.length?Math.min(it.ck.length,it.nd!==null?it.nd:it.ck.length):0;};
+const lootSyn={};
+function lootSyncCk(it){
+  const off=lootOffer(it); if(off===null||!isMaster()||!db) return;
+  const d=lootDiff(it), nd=d?d:null;
+  if(it.ck.length===off&&it.nd===nd) return;
+  const key=it.id+'|'+off+'|'+it.ck.length+'|'+it.nd; if(lootSyn[key]) return; lootSyn[key]=1;
+  const u={};
+  for(let j=it.ck.length;j<off;j++) u['items/'+it.id+'/ck/'+R(LP+'/items/'+it.id+'/ck').push().key]={s:TR_SKLIB[0][0]};
+  it.ck.slice(off).forEach(c=>{u['items/'+it.id+'/ck/'+c.id]=null;});
+  u['items/'+it.id+'/nd']=nd;
+  R(LP).update(u);
+}
 const lootMark=(it,k,c)=>(((loot.pc[it.id]||{})[k]||{})[c.id])||'';
 const lootGot=(it,k)=>it.ck.filter(c=>{const m=lootMark(it,k,c);return m==='v'||m==='c';}).length;
 const lootSat=(it,k)=>lootGot(it,k)>=lootNeed(it);
 const lootOk=lootSat;
 const plOch=n=>{const a=Math.abs(n)%100,b=a%10; return a>10&&a<20?'очков':b===1?'очко':b>1&&b<5?'очка':'очков';};
 function lootLine(i,it){
-  const a=[]; if(it.lv!==null) a.push('ИЛВЛ '+it.lv); if(it.tp) a.push('тип: '+it.tp); if(it.ds.trim()) a.push(it.ds.trim().replace(/[.\s]+$/,''));
+  const a=[]; if(dispLv(it)!==null) a.push('ИЛВЛ '+dispLv(it)); if(it.ty) a.push('тип: '+it.ty); if(it.wt) a.push('вес '+it.wt); if(it.ds.trim()) a.push(it.ds.trim().replace(/[.\s]+$/,''));
   let s=(i+1)+'. '+(it.n||'(без названия)')+'.'+(a.length?' '+a.join(', ')+'.':'');
   if(it.bs) s+=' Занимает '+it.bs+' '+plOch(it.bs)+' базы';
   if(it.cs) s+=' ☠ Проклят';
@@ -2515,6 +2533,8 @@ function lootItemSet(id,f,v){
   if(!isMaster()||!db) return;
   if(f==='cs'){v=v?true:null;}
   else if(f==='ds'){v=String(v).trim().slice(0,600)||null;}
+  else if(f==='ty'){v=(v===null)?null:(String(v).trim().slice(0,520)||null);}
+  else if(f==='lv'){const n=numOrNull(String(v).trim().replace('−','-')); v=n===null?null:Math.trunc(n);}
   else{const n=numOrNull(String(v).trim()); v=(n===null||n<0)?null:Math.floor(n);}
   R(LP+'/items/'+id+'/'+f).set(v);
 }
@@ -2611,6 +2631,14 @@ async function genItemText(int,l){
   if(it.x&&it.x.length){const j=await genPick(int,it.x); if(j>=0) out.push(it.x[j].n+' ('+it.n+' '+(j+1)+')');}
   return out;
 }
+/* модификатор реального уровня: d3 (1 = −1, 2 = +0 конец, 3 = +1); после ±1 кидаем снова, пока выпадает то же — считаем; другой результат не учитывается */
+async function genMod(int){
+  const sg=['−1','+0','+1'], dv=[-1,0,1], seq=[];
+  const a=await int(3); seq.push(sg[a]); if(a===1) return{sum:0,txt:sg[1]};
+  let sum=dv[a];
+  for(;;){ const b=await int(3); if(b===a){seq.push(sg[b]); sum+=dv[a];} else {seq.push(sg[b]+' (не учтён)'); break;} }
+  return{sum,txt:seq.join(', ')};
+}
 async function genRoll(int,cfg){
   cfg=cfg||genDefault();
   /* проклятый предмет — отдельная позиция главной таблицы (последняя, по умолчанию 100-я из 100); вес = cfg.curse */
@@ -2638,7 +2666,7 @@ const genCur=()=>genConf||genDef||(genDef=genDefault());
 function parseGenConf(m){try{const s=m&&m.genconf; if(typeof s!=='string'||!s) return null; return genNorm(JSON.parse(s));}catch(e){return null;}}
 function parseGenLog(m){
   return Object.entries((m&&m.genlog&&typeof m.genlog==='object')?m.genlog:{}).map(([id,g])=>{g=g||{};
-    return{id,ts:numOrNull(g.ts)||0,pi:numOrNull(g.pi)||0,pt:String(g.pt||'').slice(0,40),s:numOrNull(g.s)||0,n:numOrNull(g.n)||0,cf:String(g.cf||'').replace(/[^0-9a-f]/g,'').slice(0,12),res:(Array.isArray(g.res)?g.res:[]).map(x=>String(x).slice(0,300))};
+    return{id,ts:numOrNull(g.ts)||0,pi:numOrNull(g.pi)||0,pt:String(g.pt||'').slice(0,40),s:numOrNull(g.s)||0,n:numOrNull(g.n)||0,cf:String(g.cf||'').replace(/[^0-9a-f]/g,'').slice(0,12),res:(Array.isArray(g.res)?g.res:[]).map(x=>String(x).slice(0,520))};
   }).sort((a,b)=>b.ts-a.ts);
 }
 async function genPulse(){
@@ -2653,7 +2681,7 @@ async function genPulse(){
 }
 function genSetMsg(t,bad){genMsg={t,bad:!!bad}; const e=document.getElementById('genStat'); if(e){e.textContent=t; e.classList.toggle('bad',!!bad);} }
 async function genRun(n){
-  const lv=genLv===''?null:Math.min(99,parseInt(genLv,10)||0);
+  const ml=genLv===''?null:Math.min(99,parseInt(genLv,10)||0);
   if(!isMaster()||!db||genBusy) return;
   n=Math.min(50,Math.max(1,n|0)); genBusy=true; genSetMsg('Запрашиваем случайное число у NIST…');
   document.querySelectorAll('.genbtn').forEach(b=>b.disabled=true);
@@ -2664,13 +2692,17 @@ async function genRun(n){
     const ok=await new Promise((res,rej)=>sref.transaction(c=>{s=(c||0)+1; return s;},(e,c)=>e?rej(e):res(c)));
     if(!ok) throw new Error('no seq');
     const int=genStream(p.ov,s), out=[];
-    for(let i=0;i<n;i++) out.push(await genRoll(int,cfg));
+    for(let i=0;i<n;i++){
+      const r=await genRoll(int,cfg);
+      if(ml!==null){const m=await genMod(int); r.ml=ml; r.lv=ml+m.sum; r.full+=' | МЛВЛ '+ml+', d3: '+m.txt+' → ИЛВЛ '+r.lv;}
+      out.push(r);
+    }
     const u={};
-    out.forEach(r=>{const k=R(LP+'/items').push().key; const rec=genItemRec(r); if(lv!==null) rec.lv=lv; u['loot/items/'+k]=rec;});
+    out.forEach(r=>{const k=R(LP+'/items').push().key; const rec=genItemRec(r); if(ml!==null){rec.ml=r.ml; rec.lv=r.lv;} u['loot/items/'+k]=rec;});
     u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n,cf,res:out.map(r=>r.d+(r.cursed?'☠':'')+' | '+r.full)};
     if(genConf) u['genconfs/'+cf]=JSON.stringify(cfg);
     await R('board/main').update(u);
-    genSetMsg('Готово: позиций создано — '+n+(lv!==null?', ИЛВЛ '+lv:'')+'. Число NIST №'+p.pi+'.');
+    genSetMsg('Готово: позиций создано — '+n+(ml!==null?', МЛВЛ '+ml:'')+'. Число NIST №'+p.pi+'.');
   }catch(e){
     if(e&&e.message==='zero weights') genSetMsg('В настройках рандома у всех позиций таблицы вес 0 — бросать нечего. Откройте «Настройки рандома».',true);
     else genSetMsg(stage==='nist'?'Не удалось получить случайное число от NIST (нет интернета или сервис недоступен). Позиции не созданы, попробуйте ещё раз.':'Не удалось сохранить позиции. Попробуйте ещё раз.',true);
@@ -2822,8 +2854,8 @@ function genPanel(){
   const n=el('input','m-sq'); n.type='text'; n.inputMode='numeric'; n.size=3; n.maxLength=2; n.value=genCount; n.setAttribute('aria-label','Сколько позиций');
   n.addEventListener('input',()=>{genCount=n.value.replace(/\D/g,'').slice(0,2);});
   const bN=lbtn('Рандом ×','genbtn',()=>genRun(parseInt(genCount,10)||0)); bN.title='Создать столько случайных позиций (до 50)';
-  const lw=el('label','genlv'); lw.append('ИЛВЛ ');
-  const li=el('input','m-sq'); li.type='text'; li.inputMode='numeric'; li.size=3; li.maxLength=2; li.value=genLv; li.placeholder='—'; li.setAttribute('aria-label','ИЛВЛ создаваемых позиций (пусто — не ставить)'); li.title='ИЛВЛ для всех создаваемых позиций. Пусто — не ставить.';
+  const lw=el('label','genlv'); lw.append('МЛВЛ ');
+  const li=el('input','m-sq'); li.type='text'; li.inputMode='numeric'; li.size=3; li.maxLength=2; li.value=genLv; li.placeholder='—'; li.setAttribute('aria-label','МЛВЛ (уровень монстра) создаваемых позиций'); li.title='Уровень монстра для всех создаваемых позиций. Для каждой позиции дополнительно кидается d3 — реальный ИЛВЛ. Пусто — уровни не ставятся.';
   li.addEventListener('input',()=>{genLv=li.value.replace(/\D/g,'').slice(0,2);}); lw.appendChild(li);
   const bS=lbtn('Настройки рандома','',genSettings); bS.title='Таблица, списки, веса, авто-определение';
   row.append(b1,bN,n,lw,bS); box.appendChild(row);
@@ -2832,10 +2864,12 @@ function genPanel(){
   if(genBusy) box.querySelectorAll('.genbtn').forEach(b=>b.disabled=true);
   if(genLog.length){
     const dt=el('details','genlog'); dt.appendChild(elt('summary','','Журнал рандома ('+genLog.length+')'));
+    const clr=lbtn('Очистить журнал','',b=>arm(b,()=>R('board/main/genlog').remove())); clr.classList.add('genclr'); dt.appendChild(clr);
     genLog.slice(0,15).forEach(g=>{
       const d=el('div','genent'); d.appendChild(elt('div','genh',fmtGen(g.ts)+' · число NIST №'+g.pi+' · запрос '+g.s+' · позиций '+g.n+(g.cf?' · настройки #'+g.cf:'')));
       const a=el('a'); a.href='https://beacon.nist.gov/beacon/2.0/chain/2/pulse/'+g.pi; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='проверить на сайте NIST'; d.appendChild(a);
-      const ol=el('ol'); g.res.forEach(x=>ol.appendChild(elt('li','',x))); d.appendChild(ol); dt.appendChild(d);
+      const ol=el('ol'); g.res.forEach((x,ix)=>{const li=el('li'), ti=el('input','m-in genedit'); ti.type='text'; ti.value=x; ti.size=Math.min(120,Math.max(30,x.length)); ti.maxLength=520; ti.setAttribute('aria-label','Запись журнала (можно править)'); ti.addEventListener('change',()=>R('board/main/genlog/'+g.id+'/res/'+ix).set(ti.value.slice(0,520))); li.appendChild(ti); ol.appendChild(li);}); d.appendChild(ol);
+      d.appendChild(lbtn('Удалить запись','',b=>arm(b,()=>R('board/main/genlog/'+g.id).remove()))); dt.appendChild(d);
     });
     box.appendChild(dt);
   }
@@ -2843,7 +2877,7 @@ function genPanel(){
 }
 const fmtGen=ts=>ts?new Date(ts).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
 /* название игрокам не раскрывает результат: мастер сам даёт имя; выпавшее и тип хранятся отдельно */
-function genItemRec(r){const o={n:'',tp:r.tp,gr:r.full.slice(0,400)}; if(r.cursed) o.cs=true; return o;}
+function genItemRec(r){const o={n:'',tp:r.tp,gr:r.full.slice(0,520)}; if(r.cursed) o.cs=true; return o;}
 
 function lootAddItem(){if(!isMaster()||!db) return; const key=R(LP+'/items').push().key; focusNext=key; R(LP+'/items/'+key).set({n:''});}
 function lootDelItem(id){
@@ -2928,35 +2962,19 @@ const itemReq=id=>reqs.find(r=>r.lp&&r.lp!=='msg'&&r.li.some(x=>x.id===id)&&(r.s
 function itemPhase(it){if(loot.rm[it.id]) return 'rm'; const r=itemReq(it.id); return r?r.lp:'new';}
 function lootMine(k,M){const o=[]; loot.items.forEach((it,i)=>{if(loot.rm[it.id]) return; const s=itemStatus(it,M); if(s.st==='win'&&lootOwner(it,s)===k) o.push([it,i]);}); return o;}
 function lootPendFor(k,M){return loot.items.some(it=>{if(loot.rm[it.id]) return false; const s=itemStatus(it,M); return s.st==='tie'&&s.eff.includes(k);});}
-/* выбор по предмету: «вскрываю» или «передать» (до отправки пакета можно менять) */
-function lootPick(it,mode,to){
-  if(!db||!loot.rev||me.role!=='player') return;
-  const s=itemStatus(it,lootMembers()); if(lootOwner(it,s)!==me.color||itemPhase(it)!=='new') return;
-  const u={}; u['op/'+it.id]=(mode==='op'&&!loot.op[it.id])?1:null; u['pt/'+it.id]=(mode==='pt'&&to&&loot.pt[it.id]!==to)?to:null;
-  R(LP).update(u);
-}
 const reqLine=(i,it)=>'Позиция '+i+' — '+(it.n||'без названия');
-/* «Отправить пакет»: одним действием — передачи, удаление невыбранного и заявка мастеру */
-function lootSend(){
-  const k=me.color; if(!db||!loot.rev||me.role!=='player') return;
-  const M=lootMembers(); if(lootPendFor(k,M)){toast('Есть спорные позиции — дождитесь броска');return;}
+/* выигранный лут сразу уходит мастеру одной заявкой (без выбора «вскрыть/передать») */
+const lootSent={};
+function lootAutoPack(k){
+  if(!db||!loot.rev) return;
+  if(!(isMaster()||(me.role==='player'&&me.color===k))) return;
+  const M=lootMembers(); if(!M.includes(k)||lootPendFor(k,M)) return;
   const mine=lootMine(k,M).filter(([it])=>itemPhase(it)==='new'); if(!mine.length) return;
-  const xf=mine.filter(([it])=>loot.pt[it.id]&&M.includes(loot.pt[it.id])&&loot.pt[it.id]!==k);
-  const inX=it=>xf.some(y=>y[0]===it), op=mine.filter(([it])=>loot.op[it.id]&&!inX(it)), inO=it=>op.some(y=>y[0]===it);
-  const drop=mine.filter(([it])=>!inX(it)&&!inO(it));
-  const msg='Отправить пакет?\n'+(op.length?'Вскрывается и уходит мастеру: '+op.length+'.\n':'')+(xf.length?'Передаётся другим игрокам: '+xf.length+'.\n':'')+(drop.length?'Не выбрано — будет удалено: '+drop.length+'.\n':'')+'Изменить потом будет нельзя.';
-  if(!confirm(msg)) return;
-  const u={}, to={};
-  drop.forEach(([it])=>{u['loot/rm/'+it.id]=1;});
-  xf.forEach(([it,i])=>{const t=loot.pt[it.id]; u['loot/tf/'+it.id]=t; u['loot/pt/'+it.id]=null; u['loot/op/'+it.id]=null; (to[t]=to[t]||[]).push(reqLine(i+1,it));});
-  Object.keys(to).forEach(t=>{u['req/'+R(RP).push().key]={k:t,t:'Вам передан лут',d:('От '+nickOf(k)+':\n'+to[t].join('\n')).slice(0,2900),st:'accepted',lp:'msg',ts:Date.now()};});
-  const fin=()=>{R('board/main').update(u); toast(op.length?'Пакет отправлен мастеру':'Готово');};
-  if(!op.length){fin();return;}
+  const key='P'+k+'_'+mine[0][0].id; if(lootSent[key]) return; lootSent[key]=1;
   const d=mainData[k], ch=(d&&d.chars&&d.chars.length)?charName(d,d.chars[0].id):'', li={};
-  op.forEach(([it,i])=>{li[it.id]={n:(it.n||'без названия').slice(0,80),i:i+1};});
-  const rec={k,ch,t:'Лут: пакет на проверку',st:'open',lp:'gm',ts:Date.now(),li,d:op.map(([it,i])=>reqLine(i+1,it)).join('\n').slice(0,2900)};
-  /* ключ заявки зависит от игрока и первого предмета: повторное нажатие не создаст вторую заявку */
-  R(RP+'/P'+k+'_'+op[0][0].id).transaction(c=>c?undefined:rec,err=>{if(err){toast('Не удалось отправить, попробуйте ещё раз');return;} fin();});
+  mine.forEach(([it,i])=>{li[it.id]={n:(it.n||'без названия').slice(0,80),i:i+1};});
+  const rec={k,ch,t:'Лут: пакет на проверку',st:'open',lp:'gm',ts:Date.now(),li,d:mine.map(([it,i])=>reqLine(i+1,it)).join('\n').slice(0,2900)};
+  R(RP+'/'+key).transaction(c=>c?undefined:rec,err=>{if(err) delete lootSent[key];});
 }
 function copyText(t){
   const done=()=>toast('Скопировано');
@@ -2971,7 +2989,7 @@ function lootAdminBox(it,editing){
     if(!it.gr&&!it.cs) return document.createDocumentFragment();
     box.appendChild(elt('div','lroll',(it.gr||'')+(it.cs?' ☠':''))); return box;
   }
-  const w=el('label','lxl'); w.appendChild(document.createTextNode('ИЛВЛ монстра '));
+  const w=el('label','lxl'); w.appendChild(document.createTextNode('Реальный ИЛВЛ (знает только ГМ) '));
   const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=it.lv===null?'':it.lv;
   i.addEventListener('change',()=>lootItemSet(it.id,'lv',i.value)); w.appendChild(i);
   const r1=el('div','lxr'); r1.appendChild(w); box.appendChild(r1);
@@ -2990,24 +3008,42 @@ function lootCfgBox(it){
     box.appendChild(elt('div','muted lxs','Скрыто от игроков: '+a.join(' · '))); return box;
   }
   const num=(lab,val,f,ph)=>{const w=el('label','lxl'); w.appendChild(document.createTextNode(lab+' ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=val===null?'':val; if(ph!==undefined) i.placeholder=ph; i.addEventListener('change',()=>lootItemSet(it.id,f,i.value)); w.appendChild(i); return w;};
-  box.appendChild(elt('div','muted lxs','ИЛВЛ взят из списка лута, его можно изменить. Без проверок предмет будет автоопознан. Описание всех предметов вы напишете позже, когда игрок пройдёт проверки.'));
+  const off=lootOffer(it); lootSyncCk(it);
   if(it.gr) box.appendChild(elt('div','lroll',it.gr+(it.cs?' ☠':'')));
-  const r1=el('div','lxr'); r1.appendChild(num('ИЛВЛ предмета',it.lv,'lv')); r1.appendChild(num('База',it.bs,'bs'));
-  const cb=lbtn(it.cs?'☠ проклят':'+ проклятие',it.cs?'on':'',()=>lootItemSet(it.id,'cs',!it.cs)); cb.title='Игрок увидит проклятие и тип только в итоговом описании'; r1.appendChild(cb); box.appendChild(r1);
+  if(off!==null){
+    const d=lootDiff(it), real=it.lv===null?it.ml:it.lv;
+    box.appendChild(elt('div','lp','МЛВЛ '+it.ml+' → реальный ИЛВЛ '+real+'. '+(d?'Нужно проверок: '+d+', предложите игроку '+off+'. Игрок увидит ИЛВЛ '+Math.max(1,real)+'.':'Проверки не нужны — предмет автоопознан.')));
+  }
+  const r1=el('div','lxr'); r1.appendChild(num('Реальный ИЛВЛ',it.lv,'lv',off!==null?String(it.ml):'')); r1.appendChild(num('ИЛВЛ для игрока',it.dl,'dl',String(Math.max(1,it.lv!==null?it.lv:(it.ml||1))))); r1.appendChild(num('Вес',it.wt,'wt')); r1.appendChild(num('База',it.bs,'bs'));
+  const cb=lbtn(it.cs?'☠ проклят':'+ проклятие',it.cs?'on':'',()=>lootItemSet(it.id,'cs',!it.cs)); cb.title='Игрок увидит проклятие только когда получит предмет с описанием'; r1.appendChild(cb); box.appendChild(r1);
+  /* тип игроку по умолчанию не показывается; мастер может показать строку (и поправить её) — она встанет над описанием */
+  const tr0=el('div','lxr');
+  if(it.ty!==null){
+    const ti=el('input','m-in'); ti.type='text'; ti.value=it.ty; ti.size=44; ti.maxLength=520; ti.setAttribute('aria-label','Тип, который увидит игрок'); ti.addEventListener('change',()=>lootItemSet(it.id,'ty',ti.value)); tr0.appendChild(ti);
+    tr0.appendChild(lbtn('Скрыть тип','on',()=>lootItemSet(it.id,'ty',null)));
+  }else tr0.appendChild(lbtn('Показать игроку тип','',()=>lootItemSet(it.id,'ty',it.gr||'—')));
+  box.appendChild(tr0);
+  if(!it.ck.length){
+    const ta=el('textarea','m-in rta'); ta.rows=2; ta.maxLength=600; ta.placeholder='Описание (необязательно). Если оставить пустым, игрок увидит «Предмет авто опознан!», а описание вы напишете позже'; ta.value=it.ds; ta.addEventListener('change',()=>lootItemSet(it.id,'ds',ta.value)); box.appendChild(ta);
+  }
   it.ck.forEach(c=>{
     const r=el('div','lxr'), sel=el('select','m-in lxsel');
     const names=TR_SKLIB.map(x=>x[0]); if(c.s&&!names.includes(c.s)) names.push(c.s);
     names.forEach(n=>{const o=el('option'); o.value=n; o.textContent=n; if(n===c.s) o.selected=true; sel.appendChild(o);});
-    sel.addEventListener('change',()=>lootCkSet(it.id,it.ck.find(x=>x.id===c.id)?c.id:c.id,'s',sel.value)); r.appendChild(sel);
-    const w=el('label','lxl'); w.appendChild(document.createTextNode('КС ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=c.d===null?'':c.d; i.placeholder=String(15+(it.lv||0));
-    i.addEventListener('change',()=>lootCkSet(it.id,c.id,'d',i.value)); w.appendChild(i); r.appendChild(w);
-    const x=el('button','m-b x'); x.type='button'; x.textContent='×'; x.title='Убрать проверку'; x.addEventListener('click',()=>lootCkDel(it.id,c.id)); r.appendChild(x);
+    sel.addEventListener('change',()=>lootCkSet(it.id,c.id,'s',sel.value)); r.appendChild(sel);
+    if(off!==null) r.appendChild(elt('span','lxn','КС '+lootDC(it,c)));
+    else{
+      const w=el('label','lxl'); w.appendChild(document.createTextNode('КС ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=c.d===null?'':c.d; i.placeholder=String(Math.max(15,15+(it.lv||0)));
+      i.addEventListener('change',()=>lootCkSet(it.id,c.id,'d',i.value)); w.appendChild(i); r.appendChild(w);
+      const x=el('button','m-b x'); x.type='button'; x.textContent='×'; x.title='Убрать проверку'; x.addEventListener('click',()=>lootCkDel(it.id,c.id)); r.appendChild(x);
+    }
     box.appendChild(r);
   });
-  const r3=el('div','lxr'); r3.appendChild(lbtn('+ Проверка','',()=>lootCkAdd(it.id)));
-  if(it.ck.length) r3.appendChild(num('Нужно пройти проверок',it.nd,'nd',String(it.ck.length)));
-  box.appendChild(r3);
-  if(it.ck.length) box.appendChild(elt('div','muted lxs','КС пусто = 15 + ИЛВЛ. Нужно пройти проверок: число, пусто = все.'));
+  if(off===null){
+    const r3=el('div','lxr'); r3.appendChild(lbtn('+ Проверка','',()=>lootCkAdd(it.id)));
+    if(it.ck.length) r3.appendChild(num('Нужно пройти проверок',it.nd,'nd',String(it.ck.length)));
+    box.appendChild(r3);
+  }
   return box;
 }
 function drawCard(it,idx,s){
@@ -3021,25 +3057,11 @@ function drawCard(it,idx,s){
   }
   return card;
 }
-function lootPickCard(it,i,k,M){
-  const card=el('div','lcard lchk'), h=el('div','lch'); h.appendChild(elt('span','',(i+1)+'. '+(it.n||'(без названия)')));
-  const op=!!loot.op[it.id], pt=loot.pt[it.id]||'';
-  h.appendChild(elt('span','rbadge '+((op||pt)?'accepted':'open'),op?'вскрываю':pt?'передаю: '+nickOf(pt):'не выбрано'));
-  card.appendChild(h);
-  const r=el('div','lrow'); r.appendChild(lbtn('Я вскрываю этот лут!','primary'+(op?' on':''),()=>lootPick(it,'op')));
-  M.filter(x=>x!==k).forEach(x=>r.appendChild(lbtn('Передать: '+nickOf(x),pt===x?'on':'',()=>lootPick(it,'pt',x))));
-  card.appendChild(r);
-  return card;
-}
 function lootDecision(k,M){
   const box=el('div'), mine=lootMine(k,M), pend=lootPendFor(k,M);
   const fresh=mine.filter(([it])=>itemPhase(it)==='new'), busy=mine.filter(([it])=>['gm','pl','gm2'].includes(itemPhase(it)));
   if(pend) box.appendChild(elt('p','lp muted','Идёт бросок по спорной позиции. Список обновится сам.'));
-  if(fresh.length&&!pend){
-    box.appendChild(elt('p','lp','Выберите по каждому предмету: «Я вскрываю этот лут!» или «Передать». Потом отправьте пакет мастеру. Не выбранное будет удалено.'));
-  }
-  fresh.forEach(([it,i])=>box.appendChild(lootPickCard(it,i,k,M)));
-  if(fresh.length&&!pend){const r=el('div','lrow'); r.appendChild(lbtn('Отправить пакет','primary',lootSend)); box.appendChild(r);}
+  if(fresh.length&&!pend) box.appendChild(elt('p','lp muted','Выигранный лут отправляется мастеру…'));
   if(busy.length){
     const c=el('div','lcard'); c.appendChild(elt('div','lch','В работе'));
     const T={gm:'у мастера',pl:'ждут ваших проверок в «Заявках»',gm2:'мастер пишет описание'};
@@ -3081,7 +3103,7 @@ function renderLoot(){
   const own=(me.role==='player'&&M.includes(me.color))?me.color:null;
   if(loot.open&&me.role==='player'&&!own) root.appendChild(elt('p','hint','Вы не участвуете в этом луте: заполните персонажа на вкладке «Главная» или попросите мастера вернуть вас.'));
   const wrap=el('div','mwrap fit lootwrap'), t=el('table','mt lt2'); wrap.appendChild(t);
-  const hr=el('tr'); hr.appendChild(elt('th','','№')); hr.appendChild(elt('th','','Позиция'));
+  const hr=el('tr'); hr.appendChild(elt('th','','№')); hr.appendChild(elt('th','','Позиция')); hr.appendChild(elt('th','','МЛВЛ'));
   if(loot.open) M.forEach(k=>{
     const th=el('th',k===own?'mine':''); th.appendChild(dotEl(k)); th.appendChild(document.createTextNode(' '+nickOf(k)+' '));
     const ck=el('span','rdy'+(loot.rdy[k]?' on':'')); ck.textContent=loot.rdy[k]?'✓':'…'; ck.title=loot.rdy[k]?'Готов':'Ещё не готов'; th.appendChild(ck);
@@ -3098,9 +3120,12 @@ function renderLoot(){
     const nm=el('td','nm');
     if(editing){const inp=el('input','m-in'); inp.type='text'; inp.value=it.n; inp.placeholder='Название предмета'; inp.dataset.fid=it.id; inp.size=28; inp.addEventListener('change',()=>lootRename(it.id,inp.value)); nm.appendChild(inp);}
     else nm.textContent=it.n||'—';
-    if(it.lv!==null&&!editing) nm.appendChild(elt('span','lvl',' ИЛВЛ '+it.lv));
     if(master) nm.appendChild(lootAdminBox(it,editing));
     tr.appendChild(nm);
+    {const tm=el('td','ml');
+      if(editing){const inp=el('input','m-sq'); inp.type='text'; inp.inputMode='numeric'; inp.size=3; inp.value=it.ml===null?'':it.ml; inp.setAttribute('aria-label','МЛВЛ позиции '+(i+1)); inp.addEventListener('change',()=>lootItemSet(it.id,'ml',inp.value)); tm.appendChild(inp);}
+      else tm.textContent=it.ml===null?'—':String(it.ml);
+      tr.appendChild(tm);}
     if(loot.open) M.forEach(k=>{
       const td=el('td','bc'+(k===own?' mine':''));
       if(!see(k)){td.classList.add('dark');tr.appendChild(td);return;}
@@ -3121,7 +3146,7 @@ function renderLoot(){
   if(loot.open&&M.length){
     const showX=editing||M.some(k=>loot.x[k]&&see(k));
     if(showX){
-      const tr=el('tr','sumrow'); tr.appendChild(el('td')); tr.appendChild(elt('td','nm','Дополнительные очки'));
+      const tr=el('tr','sumrow'); tr.appendChild(el('td')); tr.appendChild(elt('td','nm','Дополнительные очки')); tr.appendChild(el('td'));
       M.forEach(k=>{
         const td=el('td','bc'+(k===own?' mine':'')); if(!see(k)) td.classList.add('dark');
         else if(editing){const inp=el('input','m-sq'); inp.type='text'; inp.inputMode='numeric'; inp.size=3; inp.value=loot.x[k]||''; inp.addEventListener('change',()=>lootExtra(k,inp.value)); td.appendChild(inp);}
@@ -3130,7 +3155,7 @@ function renderLoot(){
       });
       if(editing) tr.appendChild(el('td')); tb.appendChild(tr);
     }
-    const tr=el('tr','sumrow'); tr.appendChild(el('td')); tr.appendChild(elt('td','nm','Осталось очков'));
+    const tr=el('tr','sumrow'); tr.appendChild(el('td')); tr.appendChild(elt('td','nm','Осталось очков')); tr.appendChild(el('td'));
     M.forEach(k=>{
       const td=el('td','bc'+(k===own?' mine':'')); if(!see(k)){td.classList.add('dark');tr.appendChild(td);return;}
       const left=lootLeft(k); const b=el('b',left<0?'neg':''); b.textContent=left+' из '+lootBudget(k); td.appendChild(b);
@@ -3139,7 +3164,7 @@ function renderLoot(){
     });
     if(editing) tr.appendChild(el('td')); tb.appendChild(tr);
     if(own&&!loot.rev){
-      const r2=el('tr','sumrow'); r2.appendChild(el('td')); r2.appendChild(elt('td','nm',''));
+      const r2=el('tr','sumrow'); r2.appendChild(el('td')); r2.appendChild(elt('td','nm','')); r2.appendChild(el('td'));
       M.forEach(k=>{
         const td=el('td','bc'+(k===own?' mine':'')); if(k===own){const on=!!loot.rdy[k]; td.appendChild(lbtn(on?'Отменить готовность':'Готов',on?'':'primary',()=>lootReady(k,!on)));} else td.classList.add('dark');
         r2.appendChild(td);
@@ -3160,6 +3185,7 @@ function renderLoot(){
     if(ties.length){const sec=el('section','lootsec'); sec.appendChild(elt('h2','','Спорные позиции')); ties.forEach(([it,i,s])=>sec.appendChild(drawCard(it,i,s))); root.appendChild(sec);}
     if(own){const sec=el('section','lootsec'); sec.appendChild(lootDecision(own,M)); root.appendChild(sec);}
   }
+  if(loot.rev){ if(master) M.forEach(lootAutoPack); else if(own) lootAutoPack(own); }
   if(focusNext){const n=root.querySelector('[data-fid="'+focusNext+'"]'); focusNext=null; if(n) n.focus();}
   setTimeout(lootDrawTick,0);
 }
@@ -3295,7 +3321,7 @@ function lootGmSend(r){
 }
 function lootGmFinal(r){
   if(!db||!isMaster()||r.st!=='open'||r.lp!=='gm2') return;
-  const need=r.li.filter(x=>loot.items.some(y=>y.id===x.id)), over={}, u={};
+  const need=r.li.filter(x=>{const y=loot.items.find(z=>z.id===x.id); return y&&!y.ds.trim();}), over={}, u={};
   for(const x of need){const it0=loot.items.find(y=>y.id===x.id); const t=(lootDesc[r.id+'|'+x.id]!==undefined?lootDesc[r.id+'|'+x.id]:it0.ds).trim().slice(0,600); if(!t){toast('Позиция '+x.i+': напишите описание');return;} over[x.id]=t; u['loot/items/'+x.id+'/ds']=t;}
   lootFinalize(r,u,over); R('board/main').update(u); need.forEach(x=>{delete lootDesc[r.id+'|'+x.id];});
 }
@@ -3306,7 +3332,7 @@ function lootClaim(r){
   r.li.forEach(x=>{const it=loot.items.find(y=>y.id===x.id); if(it&&(!it.ck.length||lootSat(it,r.k))) ok.push(x); else bad.push(x);});
   if(!confirm('Получить лут?\n'+(ok.length?'Пройдено: '+ok.length+'.\n':'')+(bad.length?'Не пройденные предметы будут удалены: '+bad.length+'.\n':'')+'Изменить потом будет нельзя.')) return;
   const u={}; bad.forEach(x=>{u['loot/rm/'+x.id]=1; u['req/'+r.id+'/li/'+x.id]=null;});
-  const needDesc=ok;
+  const needDesc=ok.filter(x=>{const it=loot.items.find(y=>y.id===x.id); return !it.ds.trim();});
   if(needDesc.length) u['req/'+r.id+'/lp']='gm2'; else lootFinalize(r,u,null);
   R('board/main').update(u);
   toast(needDesc.length?'Мастеру ушла заявка на описания':'Лут получен');
@@ -3316,7 +3342,7 @@ function lootCheckCard(x,it,k){
   const sat=lootSat(it,k), has=it.ck.length>0;
   h.appendChild(elt('span','rbadge '+(sat?'accepted':'open'),has?'успехов '+lootGot(it,k)+' из '+lootNeed(it):'автоопознан'));
   card.appendChild(h);
-  const meta=[]; if(it.lv!==null) meta.push('ИЛВЛ '+it.lv);
+  const meta=[]; if(dispLv(it)!==null) meta.push('ИЛВЛ '+dispLv(it)); if(it.wt) meta.push('вес '+it.wt); if(it.bs) meta.push('база '+it.bs);
   if(meta.length) card.appendChild(elt('p','lp muted',meta.join(' · ')));
   it.ck.forEach(c=>{
     const r=el('div','lxr'), m=lootMark(it,k,c), good=m==='v'||m==='c', off=sat&&!good;
@@ -3325,7 +3351,12 @@ function lootCheckCard(x,it,k){
     mk('✓','v','','Проверка пройдена'); mk('✗','x','no','Не пройдена'); mk('За комфорт','c','cmf','Засчитать за комфорт');
     card.appendChild(r);
   });
-  if(!has) card.appendChild(elt('p','lp','Предмет авто опознан! Повезло!'));
+  if(!has){
+    if(it.ds.trim()){
+      if(it.ty) card.appendChild(elt('p','lp',it.ty));
+      card.appendChild(elt('p','lp',it.ds.trim())); if(it.cs) card.appendChild(elt('p','lp','☠ Проклятый предмет'));
+    }else card.appendChild(elt('p','lp','Предмет авто опознан! Повезло!'));
+  }
   return card;
 }
 function lootReqCard(r,master){
@@ -3337,13 +3368,13 @@ function lootReqCard(r,master){
   const items=r.li.map(x=>[x,loot.items.find(y=>y.id===x.id)]), row=el('div','lrow');
   if(master){
     if(r.lp==='gm'){
-      c.appendChild(elt('p','lp','Настройте каждый предмет: ИЛВЛ, база, проклятие, проверки (навык, КС, сколько нужно пройти) или готовое описание. Предмет без проверок обязательно с описанием. Потом отправьте игроку.'));
+      c.appendChild(elt('p','lp','Настройте каждый предмет: навыки для проверок (КС и их число считаются сами), ИЛВЛ для игрока, вес, база, проклятие. Автоопознанному можно сразу дать описание. Потом отправьте игроку.'));
       items.forEach(([x,it])=>{const w=el('div','lxf'); w.appendChild(elt('div','lxn',reqLine(x.i,x)));
         if(it){w.appendChild(lootCfgBox(it));} else w.appendChild(elt('p','lp muted','Предмета больше нет в луте.')); c.appendChild(w);});
       row.appendChild(lbtn('Отправить игроку','primary',()=>lootGmSend(r)));
     }else if(r.lp==='gm2'){
-      c.appendChild(elt('p','lp','Игрок прошёл проверки. Напишите описание каждого предмета, включая автоопознанные, — игрок получит весь лут одним сообщением. Тип и проклятие добавятся сами.'));
-      items.forEach(([x,it])=>{if(!it) return; const w=el('div','lxf'); w.appendChild(elt('div','lxn',reqLine(x.i,x)+(it.lv!==null?' (ИЛВЛ '+it.lv+')':'')+(it.ck.length?'':' — автоопознан')));
+      c.appendChild(elt('p','lp','Игрок прошёл проверки. Напишите описание предметов ниже (автоопознанные с готовым описанием не показаны) — игрок получит весь лут одним сообщением. Проклятие добавится само, тип — если вы его показали.'));
+      items.forEach(([x,it])=>{if(!it||it.ds.trim()) return; const w=el('div','lxf'); w.appendChild(elt('div','lxn',reqLine(x.i,x)+(it.lv!==null?' (ИЛВЛ '+it.lv+')':'')+(it.ck.length?'':' — автоопознан')));
         if(it.gr||it.cs) w.appendChild(elt('div','lroll',(it.gr||'')+(it.cs?' ☠':'')));
         const ta=el('textarea','m-in rta'); ta.rows=3; ta.placeholder='Описание предмета'; ta.maxLength=600; ta.value=lootDesc[r.id+'|'+x.id]!==undefined?lootDesc[r.id+'|'+x.id]:it.ds;
         ta.addEventListener('input',()=>{lootDesc[r.id+'|'+x.id]=ta.value;}); w.appendChild(ta); c.appendChild(w);});
