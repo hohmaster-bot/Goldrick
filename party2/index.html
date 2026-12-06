@@ -300,6 +300,17 @@ button.ck-b:hover{background:var(--surface-2)}
 .rsum .rp.ok{color:var(--ok)}
 .rsum .pdot{width:16px;height:16px}
 
+.genbox{margin:6px 0 14px}
+.genbox .m-sq{width:52px;text-align:center}
+.genstat{margin:4px 0 0;font-size:13px}
+.genstat.bad{color:var(--court-red,#c0392b);font-weight:600}
+.genlog{margin-top:8px;font-size:13px}
+.genlog summary{cursor:pointer;color:var(--muted)}
+.genent{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px;background:var(--surface)}
+.genh{font-weight:600;margin-bottom:2px}
+.genent ol{margin:6px 0 0;padding-left:22px;line-height:1.45}
+.genbtn[disabled]{opacity:.5;cursor:wait}
+
 .lenses{margin-top:22px}
 .lhead{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin:0 0 8px}
 .lhead h2{font:600 13px var(--font-display);margin:0}
@@ -2402,6 +2413,103 @@ function lootPc(it,k,c,val){
   if(!isOk&&lootSat(it,k)) return;
   R(LP+'/pc/'+it.id+'/'+k+'/'+c.id).set(cur===val?null:val);
 }
+/* ===== LOOTGEN-PURE-START: генератор лута (без DOM и Firebase). Таблица из файла «Лут.xlsx», лист «Сток» ===== */
+const GEN_TBL=[["Оружие","Бонусы в мирное время"],["Оружие","Необычные материалы"],["Оружие","Раса"],["Оружие","Квалификация"],["Оружие","Особая абилка (тег)"],["Оружие","Техническая вещь"],["Оружие","Маг оружие"],["Оружие","Религиозное оружие"],["Оружие","Классовое оружие"],["Броня и щиты","Бонусы в мирное время"],["Броня и щиты","Необычные материалы"],["Броня и щиты","Расовая броня"],["Броня и щиты","Улучшенный, с квал."],["Броня и щиты","Особая абилка (тег)"],["Броня и щиты","Техническая вещь"],["Броня и щиты","Маг броня"],["Броня и щиты","Религиозная броня"],["Броня и щиты","Классовая"],["Слотовая экипировка","Бонусы в мирное время"],["Слотовая экипировка","Необычные материалы"],["Слотовая экипировка","Расовая экипировка"],["Слотовая экипировка","Квалификация"],["Слотовая экипировка","Особая абилка (тег)"],["Слотовая экипировка","Техническая"],["Слотовая экипировка","Маг предмет"],["Слотовая экипировка","Религиозный предмет"],["Слотовая экипировка","Классовый предмет"],["Знания","Книга атрибутов"],["Знания","Книга тренировок"],["Знания","Книга опыта"],["Знания","Книга навыков"],["Знания","Книга на изменение фокуса"],["Знания","Книга рецептов"],["Знания","Книга заклинаний"],["Знания","Книга о дворе"],["Знания","Книга классовых абилок"],["Дополнительная экипировка","Волшебная палочка"],["Дополнительная экипировка","Разрузка"],["Дополнительная экипировка","Инструменты походные"],["Дополнительная экипировка","Инструменты"],["Дополнительная экипировка","Необычная экипировка,  см. вкладку"],["Дополнительная экипировка","Необычная экипировка"],["Дополнительная экипировка","Посохи, жезлы, кольца"],["Дополнительная экипировка","Святой символ, книга, подобное (предмет поклонения)"],["Дополнительная экипировка","Амплификатор"],["Медикаменты и еда","Ценная еда и алкоголь + комфорт"],["Медикаменты и еда","Комфорт, средний шанс на дебафф, мал на баф (сигареты, наркотики)"],["Медикаменты и еда","Зелье против ОТ"],["Медикаменты и еда","Стимулятор"],["Медикаменты и еда","Медикамент с редким свойством"],["Медикаменты и еда","Медицина на операцию или мутаген"],["Медикаменты и еда","Зелья лечения"],["Медикаменты и еда","Медицина - баф от двора, или регенерация"],["Медикаменты и еда","Руна - онгоинг эффект, невозможно снять, минус заряд после срабатывания"],["Боевые расходники","Призыв"],["Боевые расходники","Ловушка, приманка и т.д."],["Боевые расходники","Аммуниция"],["Боевые расходники","Стимулятор с пост-эффектом"],["Боевые расходники","Дает боевое свойство"],["Боевые расходники","Граната и алхимии"],["Боевые расходники","Обычные зелья"],["Боевые расходники","Необычные зелья"],["Боевые расходники","Яды"],["Небоевые расходники","Классическая печать чанта"],["Небоевые расходники","Бонус к навыкам, небоевой"],["Небоевые расходники","Расходник на мощь ростка"],["Небоевые расходники","Симбиот на что-то. Снижает при установке болевой порог или другие статы"],["Небоевые расходники","Теговый расходник"],["Небоевые расходники","Небоевая аммуниция"],["Небоевые расходники","Свиток арканы"],["Небоевые расходники","Свиток диваники"],["Небоевые расходники","Печать редкого свойства"],["Животные, транспорт и устройства","Боевой спутник"],["Животные, транспорт и устройства","Спасенный человек, или трофей монстра"],["Животные, транспорт и устройства","Безобидное существо или калека (фамильяр) - развлечение (питомец)"],["Животные, транспорт и устройства","Дорогая техника, в т.ч. индивидуальная, инструмент для перемещения или транспортировки, помощь для путешествий"],["Животные, транспорт и устройства","Необычные устройства (смотря по логике)"],["Животные, транспорт и устройства","Продвинутая техника, в т.ч. индивидуальная, способы перемещений (тп, фаст тревел, пр.)"],["Животные, транспорт и устройства","Кукла вуду (Камифуда?)"],["Животные, транспорт и устройства","Место силы (вешает баф), или станок"],["Животные, транспорт и устройства","Способ получить росток"],["Ресурсы и документы","Карта сокровищ / квест с большой оплатой"],["Ресурсы и документы","Необычные материалы"],["Ресурсы и документы","Бизнес-возможность/ айтем который дает квест"],["Ресурсы и документы","Модификаторы тренировок"],["Ресурсы и документы","Материал со свойством"],["Ресурсы и документы","Модификация / видение (позволяет взять квест или толкнуть линзу)"],["Ресурсы и документы","Книга с необычным заклинанием (или тренированным), маг компоненты"],["Ресурсы и документы","Многоразовая книга двора, но с доплатой"],["Ресурсы и документы","Дневник с полезной информацией или способ развить линзу"],["Ценности","Драг камень"],["Ценности","Предмет роскоши - картина, статуэтка и пр."],["Ценности","Деньги"],["Ценности","Личный челлендж на навык или тренировки (квест)"],["Ценности","Квест на историю (репутацию)"],["Ценности","Квест на получение опыта или навыков"],["Ценности","Зелье маны и маг ценность (расовые бусты)"],["Ценности","Испытание от двора (квест на репу/награды)"],["Ценности","Тематическая ценность - украшение"]];
+const GEN_UNC=["Знамя","Бинокль","Температура","Музыкальный инструмент","Посуда","Игра","Карты","Седла","Парфюм","Рог","Гигиена","Татуировка","Маг компонент","Табак","Автоматон","Сумка","Кукла","Фонарь"], GEN_TAGS=["Сет","Растения","Руда","Металл","Кость","Кожа","Проклятия","Благословения","Разум","Классовость","Чешуя","Верность","Мораль","Предательство","Боеприпасы","Техно","Древнее","Руна","Чары","Яд","Кровь","Душа","Симбиоз","Подавление","Огонь","Лед","Воздух","Время","Пространство","Кислота","Свет","Тьма","Позитив","Негатив","Тень","Электричество","Наука","Ложь","Оккультизм","Религия","Печать","Смерть","Жизнь","Мутация","Цель","Музыка","Роскошь","Прочность","Скорость","Память","Тип","Звезды","Фей","Патриотизм","Анти-магия","Вера","Гравитация","Техника","Психика","Болезнь","Туман","Пыль","Охота","Зрение"], GEN_RES=["Сталь","Дерево","Уголь","Руда","Камень","Железо","Медь","Бронза","Кожа тонкая","Кожа толстая","Драг камни","Пр. металл","Цветы","Стекло","Песок","Шерсть","Олово","Морское","Нить/ткань","Кость","Рабы","Хлопок","Табак","Краски","Шелк","Троп. дерево","Благовония","Кровь"], GEN_FOOD=["Домашняя птица","Малое мясо","Крупное мясо","Травы съедобные","Травы полезные","Фрукты","Овощи","Рыба","Морепродукты","Зерна"];
+const GEN_SUB={5:'tag',14:'tag',23:'tag',68:'tag',86:'tag',2:'res',11:'res',20:'res',83:'res',46:'food',41:'unc',42:'unc'};
+const GEN_SUBL={tag:['Тег',GEN_TAGS],res:['Материал',GEN_RES],food:['Еда',GEN_FOOD],unc:['Предмет',GEN_UNC]};
+/* поток чисел: SHA-512 от (число NIST : номер запроса : счётчик блока). Один и тот же вход — всегда один и тот же результат, поэтому любой может перепроверить. */
+function genStream(seed,s){
+  let blk=0, buf=new Uint8Array(0), pos=0;
+  const fill=async()=>{buf=new Uint8Array(await crypto.subtle.digest('SHA-512',new TextEncoder().encode(seed+':'+s+':'+(blk++)))); pos=0;};
+  /* целое 0..n-1 с равными шансами: «хвост», не делящийся на n ровно, отбрасывается */
+  return async function(n){
+    const lim=Math.floor(4294967296/n)*n;
+    for(;;){
+      if(pos+4>buf.length) await fill();
+      const v=((buf[pos]<<24)|(buf[pos+1]<<16)|(buf[pos+2]<<8)|buf[pos+3])>>>0; pos+=4;
+      if(v<lim) return v%n;
+    }
+  };
+}
+const genShort=(cat,t)=>{
+  let x=t; if((cat+': '+t).length>60){const m=t.search(/ \(| - |, /); if(m>0) x=t.slice(0,m);}
+  return x;
+};
+async function genRoll(int){
+  let d=(await int(100))+1, cursed=false;
+  while(d===100){cursed=true; d=(await int(100))+1;}           /* 100 = проклятый, бросить ещё раз */
+  const e=GEN_TBL[d-1], sub=GEN_SUB[d]; let sv='', sl='';
+  if(sub){const L=GEN_SUBL[sub]; sv=L[1][await int(L[1].length)]; sl=L[0];}
+  const full=e[0]+': '+e[1]+(sv?' — '+sl+': '+sv:'');
+  const name=(e[0]+': '+genShort(e[0],e[1])+(sv?' — '+sv:'')).slice(0,80);
+  return{d,cursed,name,full};
+}
+/* ===== LOOTGEN-PURE-END ===== */
+
+/* ---------- рандом лута: единственный источник — NIST Randomness Beacon 2.0 ---------- */
+const GEN_URL='https://beacon.nist.gov/beacon/2.0/pulse/last';
+let genBusy=false, genCount='5', genMsg={t:'',bad:false}, genLog=[];
+function parseGenLog(m){
+  return Object.entries((m&&m.genlog&&typeof m.genlog==='object')?m.genlog:{}).map(([id,g])=>{g=g||{};
+    return{id,ts:numOrNull(g.ts)||0,pi:numOrNull(g.pi)||0,pt:String(g.pt||'').slice(0,40),s:numOrNull(g.s)||0,n:numOrNull(g.n)||0,res:(Array.isArray(g.res)?g.res:[]).map(x=>String(x).slice(0,300))};
+  }).sort((a,b)=>b.ts-a.ts);
+}
+async function genPulse(){
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),15000);
+  try{
+    const r=await fetch(GEN_URL,{cache:'no-store',signal:ac.signal}); if(!r.ok) throw new Error('http '+r.status);
+    const p=(await r.json()).pulse;
+    if(!p||!/^[0-9A-Fa-f]{128}$/.test(String(p.outputValue))||p.statusCode!==0) throw new Error('bad pulse');
+    const t=Date.parse(p.timeStamp); if(!t||Date.now()-t>30*60000) throw new Error('stale pulse');
+    return{pi:p.pulseIndex,pt:p.timeStamp,ov:String(p.outputValue).toUpperCase()};
+  }finally{clearTimeout(tm);}
+}
+function genSetMsg(t,bad){genMsg={t,bad:!!bad}; const e=document.getElementById('genStat'); if(e){e.textContent=t; e.classList.toggle('bad',!!bad);} }
+async function genRun(n){
+  if(!isMaster()||!db||genBusy) return;
+  n=Math.min(50,Math.max(1,n|0)); genBusy=true; genSetMsg('Запрашиваем случайное число у NIST…');
+  document.querySelectorAll('.genbtn').forEach(b=>b.disabled=true);
+  try{
+    const p=await genPulse();
+    let s=0; const sref=R('board/main/genseq/'+p.pi);
+    const ok=await new Promise((res,rej)=>sref.transaction(c=>{s=(c||0)+1; return s;},(e,c)=>e?rej(e):res(c)));
+    if(!ok) throw new Error('no seq');
+    const int=genStream(p.ov,s), out=[];
+    for(let i=0;i<n;i++) out.push(await genRoll(int));
+    const u={};
+    out.forEach(r=>{const k=R(LP+'/items').push().key; u['loot/items/'+k]=genItemRec(r);});
+    u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n,res:out.map(r=>r.d+(r.cursed?'☠':'')+' | '+r.full)};
+    await R('board/main').update(u);
+    genSetMsg('Готово: позиций создано — '+n+'. Число NIST №'+p.pi+'.');
+  }catch(e){
+    genSetMsg('Не удалось получить случайное число от NIST (нет интернета или сервис недоступен). Позиции не созданы, попробуйте ещё раз.',true);
+  }
+  genBusy=false; document.querySelectorAll('.genbtn').forEach(b=>b.disabled=false);
+}
+function genPanel(){
+  const box=el('div','genbox'), row=el('div','lrow');
+  const b1=lbtn('Рандом','genbtn',()=>genRun(1)); b1.title='Создать одну случайную позицию';
+  const n=el('input','m-sq'); n.type='text'; n.inputMode='numeric'; n.size=3; n.maxLength=2; n.value=genCount; n.setAttribute('aria-label','Сколько позиций');
+  n.addEventListener('input',()=>{genCount=n.value.replace(/\D/g,'').slice(0,2);});
+  const bN=lbtn('Рандом ×','genbtn',()=>genRun(parseInt(genCount,10)||0)); bN.title='Создать столько случайных позиций (до 50)';
+  row.append(b1,bN,n); box.appendChild(row);
+  const st=elt('p','muted genstat'+(genMsg.bad?' bad':''),genMsg.t||'Случайные числа берутся у NIST Randomness Beacon, равные шансы для каждого результата.'); st.id='genStat'; box.appendChild(st);
+  if(genBusy) box.querySelectorAll('.genbtn').forEach(b=>b.disabled=true);
+  if(genLog.length){
+    const dt=el('details','genlog'); dt.appendChild(elt('summary','','Журнал рандома ('+genLog.length+')'));
+    genLog.slice(0,15).forEach(g=>{
+      const d=el('div','genent'); d.appendChild(elt('div','genh',fmtGen(g.ts)+' · число NIST №'+g.pi+' · запрос '+g.s+' · позиций '+g.n));
+      const a=el('a'); a.href='https://beacon.nist.gov/beacon/2.0/chain/2/pulse/'+g.pi; a.target='_blank'; a.rel='noopener noreferrer'; a.textContent='проверить на сайте NIST'; d.appendChild(a);
+      const ol=el('ol'); g.res.forEach(x=>ol.appendChild(elt('li','',x))); d.appendChild(ol); dt.appendChild(d);
+    });
+    box.appendChild(dt);
+  }
+  return box;
+}
+const fmtGen=ts=>ts?new Date(ts).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+function genItemRec(r){const o={n:r.name}; if(r.cursed) o.ds='☠ Проклятый предмет (выпало 100, брошено заново).'; return o;}
+
 function lootAddItem(){if(!isMaster()||!db) return; const key=R(LP+'/items').push().key; focusNext=key; R(LP+'/items/'+key).set({n:''});}
 function lootDelItem(id){
   if(!isMaster()||!db) return;
@@ -2707,6 +2815,7 @@ function renderLoot(){
   root.appendChild(wrap);
   if(editing){
     const r=el('div','lrow'); r.appendChild(lbtn('+ Позиция','',lootAddItem)); root.appendChild(r);
+    root.appendChild(genPanel());
     const outs=PCOLORS.filter(pc=>hasData(pc.k)&&loot.out[pc.k]);
     if(outs.length&&loot.open){const o=el('div','lrow'); o.appendChild(elt('span','muted','Убраны из лута:')); outs.forEach(pc=>{const b=lbtn(nickOf(pc.k)+' — вернуть','',()=>lootOut(pc.k,false)); o.appendChild(b);}); root.appendChild(o);}
   }
@@ -4021,7 +4130,7 @@ function start(){
       if(tab==='tetris') requestRender(); else renderTop();
     }
     if(sm!==sigM){
-      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); calCleanup(); lootAuto(); lootDrawTick();
+      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); genLog=parseGenLog(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); calCleanup(); lootAuto(); lootDrawTick();
       renderCursors();
       if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
       renderTop();
