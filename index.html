@@ -504,6 +504,15 @@ button.ck-b:hover{background:var(--surface-2)}
 .rq{max-width:760px}
 .rtext{white-space:pre-wrap}
 .rq .reply{color:var(--accent);font-weight:600}
+.itcard{max-width:640px}
+.itcard.got{opacity:.62}
+.itcard .ith{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.itcard .itn{font-size:17px;font-weight:700;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.itcard .itm{margin:4px 0;color:var(--muted);font-size:13px}
+.itcard details{margin:6px 0}
+.itcard summary{cursor:pointer;color:var(--muted)}
+.itcard .itd{white-space:pre-wrap;margin:6px 0 0}
+.itcard .ita{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .rbadge{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);flex:none}
 .rbadge.accepted{color:var(--lens-ok);border-color:var(--ok)}
 .rbadge.denied{color:var(--court-red);border-color:var(--bad)}
@@ -634,6 +643,7 @@ button.ck-b:hover{background:var(--surface-2)}
   <button class="tab" type="button" role="tab" data-tab="tetris">Проекты</button>
   <button class="tab" type="button" role="tab" data-tab="loot">Лут</button>
   <button class="tab" type="button" role="tab" data-tab="fridge">Холодильник</button>
+  <button class="tab" type="button" role="tab" data-tab="items" hidden>Предметы</button>
   <button class="tab" type="button" role="tab" data-tab="wiki">Вики</button>
   <button class="tab" type="button" role="tab" data-tab="req">Заявки</button>
   <button class="tab" type="button" role="tab" data-tab="create">Создать персонажа</button>
@@ -687,6 +697,10 @@ button.ck-b:hover{background:var(--surface-2)}
       <li>ПОЛУЧИТЕ ЛУТ!</li>
     </ol>
   </aside>
+</section>
+
+<section id="tab-items" hidden>
+  <div id="itemsBody"></div>
 </section>
 
 <section id="tab-fridge" hidden>
@@ -820,7 +834,7 @@ let state={chars:[],blocks:{},projects:[]};   // доска (общая для �
 let presence={};                              // курсоры
 let colorsTaken={};                           // занятые цвета
 let loaded=false, online=false, pending=false, selected=null;
-const TABS=['main','calendar','tetris','loot','fridge','wiki','req','create'];
+const TABS=['main','calendar','tetris','loot','fridge','items','wiki','req','create'];
 let tab='main';                               // вкладка: 'main', 'calendar' или 'tetris'
 const TIERS=5;
 const cellMap=new Map();
@@ -1099,6 +1113,7 @@ function renderProjList(){
 }
 
 function renderTop(){
+  if(typeof itemsBadge==='function') itemsBadge();
   const placed=state.projects.filter(p=>p.at).length;
   counterEl.textContent='В доске '+placed+' из '+state.projects.length;
   counterEl.hidden=(tab!=='tetris');
@@ -1152,6 +1167,7 @@ function render(){
   else if(tab==='calendar') renderCal();
   else if(tab==='loot') renderLootSafe();
   else if(tab==='fridge') renderFridgeSafe();
+  else if(tab==='items') renderItems();
   else if(tab==='req') renderReqSafe();
   else if(tab==='create') renderTrainSafe();
   else if(tab==='wiki') renderWiki();
@@ -3345,10 +3361,80 @@ function reqCloseAll(){
 }
 const lootDesc={};
 /* финал: собирает итоговые строки, пишет их в заявку игрока (она остаётся «Принято»), у мастера заявка пропадает */
+
+/* ===== вкладка «Предметы»: board/main/items/{id} — договор с программой WipeFinder, формат менять нельзя ===== */
+let myItems=[];
+function parseItems(m){
+  const I=(m&&m.items&&typeof m.items==='object')?m.items:{}, out=[];
+  Object.entries(I).forEach(([id,v])=>{
+    if(!v||typeof v!=='object'||!PCK[v.k]) return;
+    out.push({id,k:v.k,n:String(v.n||'').slice(0,120),ds:String(v.ds||'').slice(0,1500),lv:numOrNull(v.lv),ml:numOrNull(v.ml),
+      wt:(v.wt===undefined||v.wt===null||v.wt==='')?null:String(v.wt).slice(0,40),bs:numOrNull(v.bs),
+      ty:(typeof v.ty==='string'&&v.ty)?v.ty.slice(0,520):null,cu:v.cu?1:0,code:(typeof v.code==='string'&&v.code)?v.code.slice(0,20000):'',
+      src:String(v.src||'loot'),fr:PCK[v.fr]?v.fr:(v.fr==='gm'?'gm':''),ref:String(v.ref||''),ts:numOrNull(v.ts)||0,got:v.got?1:0});
+  });
+  out.sort((a,b)=>a.got-b.got||b.ts-a.ts); return out;
+}
+function itemRecord(r,it,ds){
+  const o={k:r.k,n:String(it.n||'без названия').slice(0,120),src:'loot',ref:r.id,ts:Date.now(),got:0};
+  const d=String(ds||'').trim().slice(0,1500); if(d) o.ds=d;
+  const lv=dispLv(it); if(lv!==null&&lv!==undefined) o.lv=lv;
+  if(it.ml!==null&&it.ml!==undefined) o.ml=it.ml;
+  if(it.wt) o.wt=it.wt; if(it.bs) o.bs=it.bs; if(it.ty) o.ty=String(it.ty).slice(0,520); if(it.cs) o.cu=1;
+  return o;
+}
+const itemsMine=()=>me.role==='player'?myItems.filter(x=>x.k===me.color):[];
+function itemsBadge(){
+  const b=document.querySelector('.tab[data-tab="items"]'); if(!b) return;
+  const pl=me.role==='player'; b.hidden=!pl;
+  const n=itemsMine().filter(x=>!x.got).length; b.textContent='Предметы'+(n?' ('+n+')':'');
+}
+function itemGot(x){if(!db||me.role!=='player'||x.k!==me.color) return; R('board/main/items/'+x.id).update(x.got?{got:0,gts:null,gby:null}:{got:1,gts:Date.now(),gby:'site'});}
+function itemDel(x){if(!db||me.role!=='player'||x.k!==me.color) return; if(!confirm('Удалить предмет «'+(x.n||'без названия')+'»?\nОтменить будет нельзя.')) return; R('board/main/items/'+x.id).remove();}
+function itemSend(x){
+  if(!db||me.role!=='player'||x.k!==me.color) return;
+  const to=PCOLORS.filter(pc=>pc.k!==me.color&&(colorsTaken[pc.k]||(mainData[pc.k]&&mainData[pc.k].nick)));
+  if(!to.length){toast('Некому передавать');return;}
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Передать предмет</h3><p class="note">'+esc(x.n||'Предмет')+'</p>';
+    to.forEach(pc=>m.appendChild(lbtn(nickOf(pc.k),'',()=>{
+      if(!confirm('Передать «'+(x.n||'предмет')+'» игроку '+nickOf(pc.k)+'? У вас он исчезнет.')) return;
+      R('board/main/items/'+x.id).update({k:pc.k,src:'player',fr:me.color,got:0,gts:null,gby:null,ts:Date.now()}); close(); toast('Предмет передан');
+    })));
+    m.appendChild(lbtn('Отмена','',close));
+  });
+}
+function itemCard(x){
+  const c=el('div','lcard itcard'+(x.got?' got':'')), h=el('div','ith');
+  h.appendChild(elt('span','itn',x.n||'(без названия)'));
+  if(x.cu) h.appendChild(elt('span','rbadge denied','☠ проклятый'));
+  if(x.got) h.appendChild(elt('span','rbadge accepted','получено'));
+  c.appendChild(h);
+  const m=[]; if(x.lv!==null) m.push('ИЛВЛ '+Math.max(1,x.lv)); if(x.ml!==null) m.push('МЛВЛ '+x.ml); if(x.wt) m.push('Вес '+x.wt); if(x.bs) m.push('База '+x.bs);
+  if(m.length) c.appendChild(elt('div','itm',m.join(' · ')));
+  if(x.ty) c.appendChild(elt('div','itm','Тип: '+x.ty));
+  const src=x.src==='player'?'от игрока '+(x.fr&&PCK[x.fr]?nickOf(x.fr):'?'):(x.src==='program'?'из программы':'лут');
+  c.appendChild(elt('div','itm',src+(x.ts?' · '+fmtTs(x.ts):'')));
+  if(x.ds){const d=el('details'); d.appendChild(elt('summary','','Описание')); d.appendChild(elt('p','itd',x.ds)); c.appendChild(d);}
+  const a=el('div','ita');
+  a.appendChild(lbtn(x.got?'Снять «получено»':'Получено',x.got?'':'primary',()=>itemGot(x)));
+  a.appendChild(lbtn('Передать…','',()=>itemSend(x)));
+  if(x.code) a.appendChild(lbtn('Копировать код','',()=>copyText(x.code)));
+  a.appendChild(lbtn('Удалить','',()=>itemDel(x)));
+  c.appendChild(a); return c;
+}
+function renderItems(){
+  const root=document.getElementById('itemsBody'); if(!root) return; root.textContent='';
+  itemsBadge();
+  if(me.role!=='player'){root.appendChild(elt('p','note','Вкладка для игроков: выберите свой цвет.')); return;}
+  const L=itemsMine();
+  if(!L.length){root.appendChild(elt('p','note','Пока предметов нет. Здесь появляются полученные предметы, каждый отдельной карточкой.')); return;}
+  L.forEach(x=>root.appendChild(itemCard(x)));
+}
 function lootFinalize(r,u,over){
   const lines=[]; let n=0;
   r.li.forEach(x=>{const it=loot.items.find(y=>y.id===x.id); if(!it||u['req/'+r.id+'/li/'+x.id]===null) return;
-    const ln=lootLine(x.i-1,Object.assign({},it,{ds:(over&&over[x.id])||it.ds})); u['req/'+r.id+'/li/'+x.id+'/ln']=ln.slice(0,900); lines.push(ln); n++;});
+    const ln=lootLine(x.i-1,Object.assign({},it,{ds:(over&&over[x.id])||it.ds})); u['req/'+r.id+'/li/'+x.id+'/ln']=ln.slice(0,900); lines.push(ln); n++; u['items/'+it.id]=itemRecord(r,it,(over&&over[x.id])||it.ds);});
   u['req/'+r.id+'/lp']='fin'; u['req/'+r.id+'/st']='accepted'; u['req/'+r.id+'/d']=(lines.join('\n')||'Ничего не получено').slice(0,2900);
 }
 function lootGmSend(r){
@@ -4536,6 +4622,7 @@ function setTab(t,fromHash){
   $('#tab-calendar').hidden=(tab!=='calendar');
   $('#tab-loot').hidden=(tab!=='loot');
   $('#tab-fridge').hidden=(tab!=='fridge');
+  $('#tab-items').hidden=(tab!=='items');
   $('#tab-wiki').hidden=(tab!=='wiki');
   $('#tab-req').hidden=(tab!=='req');
   $('#tab-create').hidden=(tab!=='create');
@@ -4724,9 +4811,9 @@ function start(){
       if(tab==='tetris') requestRender(); else renderTop();
     }
     if(sm!==sigM){
-      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); calCleanup(); lootAuto(); lootDrawTick();
+      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick();
       renderCursors();
-      if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
+      if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='items') renderItems(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
       renderTop();
     }
   },()=>showBanner('Нет доступа к базе. Проверьте правила в Realtime Database.'));
