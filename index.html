@@ -2323,7 +2323,6 @@ function cancelCycle(){
 }
 function undoEndCycle(){
   if(!isMaster()||!db||cyc.open||!cyc.last) return;
-  if(!confirm('Вернуть мощь историй к значениям до завершения цикла и снова открыть цикл?\nИзменения мощи, сделанные после завершения, будут потеряны.')) return;
   const u={'cycle/open':true,'checks':cyc.last.checks||null,'cycleLast':null};
   cyc.last.prev.forEach(x=>{u[x.k]=x.v;});
   R('board/main').update(u);
@@ -2336,10 +2335,12 @@ function startCycle(){
 function cycleNotReady(){
   return activePlayers().map(pc=>({n:mainData[pc.k].nick||pc.n,got:CHECKS.filter((_,i)=>cyc.checks[pc.k]&&cyc.checks[pc.k]['i'+i]).length})).filter(x=>x.got<CHECKS.length);
 }
+let cycForce=false;
 function endCycle(){
   if(!isMaster()||!db) return;
   const nr=cyc.open?cycleNotReady():[];
-  if(nr.length&&!confirm('Не все игроки обработали цикл:\n'+nr.map(x=>x.n+' ('+x.got+'/'+CHECKS.length+')').join('\n')+'\n\nВсё равно закончить?')) return;
+  if(nr.length&&!cycForce){cycForce=true; setTimeout(()=>{cycForce=false;},8000); toast('Не все игроки обработали цикл: '+nr.map(x=>x.n+' ('+x.got+'/'+CHECKS.length+')').join(', ')+'. Чтобы закончить всё равно, нажмите кнопку ещё раз (дважды).'); return;}
+  cycForce=false;
   const u={'cycle/open':null,'checks':null}; let sN=0; const prev=[];
   PCOLORS.forEach(pc=>{
     mainData[pc.k].chars.forEach(ch=>{
@@ -3464,10 +3465,9 @@ function itemSend(x){
   if(!to.length){toast('Некому передавать');return;}
   openModal((m,close)=>{
     m.innerHTML='<h3>Передать предмет</h3><p class="note">'+esc(x.n||'Предмет')+'</p>';
-    to.forEach(pc=>m.appendChild(lbtn(nickOf(pc.k),'',()=>{
-      if(!confirm('Передать «'+(x.n||'предмет')+'» игроку '+nickOf(pc.k)+'? У вас он исчезнет.')) return;
+    to.forEach(pc=>m.appendChild(lbtn(nickOf(pc.k),'',b=>arm(b,()=>{
       R('board/main/items/'+x.id).update({k:pc.k,src:'player',fr:me.color,got:0,gts:null,gby:null,ts:Date.now()}); close(); toast('Предмет передан');
-    })));
+    },'Передать «'+(x.n||'предмет')+'» игроку '+nickOf(pc.k)+'? У вас он исчезнет.'))));
     m.appendChild(lbtn('Отмена','',close));
   });
 }
@@ -3519,11 +3519,14 @@ function lootGmFinal(r){
   lootFinalize(r,u,over); R('board/main').update(u); need.forEach(x=>{delete lootDesc[r.id+'|'+x.id];});
 }
 /* игрок: «Получить лут» — не пройденное удаляется */
+function claimInfo(r){
+  let ok=0,bad=0; r.li.forEach(x=>{const it=loot.items.find(y=>y.id===x.id); if(it&&(!it.ck.length||lootSat(it,r.k))) ok++; else bad++;});
+  return 'Получить лут? '+(ok?'Пройдено: '+ok+'. ':'')+(bad?'Не пройденные предметы будут удалены: '+bad+'. ':'')+'Изменить потом будет нельзя.';
+}
 function lootClaim(r){
   if(!db||me.role!=='player'||r.k!==me.color||r.lp!=='pl'||r.st!=='open') return;
   const ok=[], bad=[];
   r.li.forEach(x=>{const it=loot.items.find(y=>y.id===x.id); if(it&&(!it.ck.length||lootSat(it,r.k))) ok.push(x); else bad.push(x);});
-  if(!confirm('Получить лут?\n'+(ok.length?'Пройдено: '+ok.length+'.\n':'')+(bad.length?'Не пройденные предметы будут удалены: '+bad.length+'.\n':'')+'Изменить потом будет нельзя.')) return;
   const u={}; bad.forEach(x=>{u['loot/rm/'+x.id]=1; u['req/'+r.id+'/li/'+x.id]=null; lotSet(u,loot.items.find(y=>y.id===x.id),'bad');});
   const needDesc=ok.filter(x=>{const it=loot.items.find(y=>y.id===x.id); return !it.ds.trim();});
   if(needDesc.length) u['req/'+r.id+'/lp']='gm2'; else lootFinalize(r,u,null);
@@ -4707,7 +4710,7 @@ $('#resetColors').addEventListener('click',e=>tryReset(e.currentTarget));
 $('#cStart').addEventListener('click',startCycle);
 $('#cEnd').addEventListener('click',e=>arm(e.currentTarget,endCycle));
 $('#cCancel').addEventListener('click',e=>arm(e.currentTarget,cancelCycle));
-$('#cUndo').addEventListener('click',e=>arm(e.currentTarget,undoEndCycle));
+$('#cUndo').addEventListener('click',e=>arm(e.currentTarget,undoEndCycle,'Вернуть мощь историй к значениям до завершения цикла и снова открыть цикл? Изменения мощи после завершения будут потеряны.'));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   if(busy()) return;
   setTab(b.dataset.tab);
@@ -4718,9 +4721,10 @@ window.addEventListener('hashchange',()=>{
 });
 
 /* ---------- кнопки с подтверждением ---------- */
-function arm(btn,fn){
+function arm(btn,fn,info){
   if(btn._t){clearTimeout(btn._t);btn._t=null;btn.classList.remove('armed');btn.innerHTML=btn._orig;fn();return;}
-  btn._orig=btn.innerHTML; btn.classList.add('armed'); btn.textContent='Нажмите ещё раз';
+  btn._orig=btn.innerHTML; btn.classList.add('armed'); btn.textContent='Уверены?';
+  if(info){const t=typeof info==='function'?info():info; if(t) toast(t);}
   btn._t=setTimeout(()=>{btn._t=null;btn.classList.remove('armed');btn.innerHTML=btn._orig;},3000);
 }
 
