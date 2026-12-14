@@ -504,6 +504,10 @@ button.ck-b:hover{background:var(--surface-2)}
 .rq{max-width:760px}
 .rtext{white-space:pre-wrap}
 .rq .reply{color:var(--accent);font-weight:600}
+.lothist .lotent{margin:6px 0;padding:4px 8px;border:1px solid var(--line);border-radius:8px}
+.lothist .lotent.empty{opacity:.45}
+.lothist .lotrow{display:flex;gap:8px;align-items:center;padding:3px 0;border-top:1px solid var(--line)}
+.lothist .lotn{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .itcard{max-width:640px}
 .itcard.got{opacity:.62}
 .itcard .ith{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -641,11 +645,11 @@ button.ck-b:hover{background:var(--surface-2)}
   <button class="tab" type="button" role="tab" data-tab="main">Главная</button>
   <button class="tab" type="button" role="tab" data-tab="calendar">Календарь</button>
   <button class="tab" type="button" role="tab" data-tab="tetris">Проекты</button>
+  <button class="tab" type="button" role="tab" data-tab="req">Заявки</button>
   <button class="tab" type="button" role="tab" data-tab="loot">Лут</button>
   <button class="tab" type="button" role="tab" data-tab="fridge">Холодильник</button>
   <button class="tab" type="button" role="tab" data-tab="items" hidden>Предметы</button>
   <button class="tab" type="button" role="tab" data-tab="wiki">Вики</button>
-  <button class="tab" type="button" role="tab" data-tab="req">Заявки</button>
   <button class="tab" type="button" role="tab" data-tab="create">Создать персонажа</button>
 </nav>
 
@@ -834,7 +838,7 @@ let state={chars:[],blocks:{},projects:[]};   // доска (общая для �
 let presence={};                              // курсоры
 let colorsTaken={};                           // занятые цвета
 let loaded=false, online=false, pending=false, selected=null;
-const TABS=['main','calendar','tetris','loot','fridge','items','wiki','req','create'];
+const TABS=['main','calendar','tetris','req','loot','fridge','items','wiki','create'];
 let tab='main';                               // вкладка: 'main', 'calendar' или 'tetris'
 const TIERS=5;
 const cellMap=new Map();
@@ -2516,7 +2520,7 @@ function parseLoot(m){
       ck:Object.entries(i.ck||{}).map(([cid,c])=>({id:cid,s:String((c&&c.s)||'').slice(0,60),d:nn(c&&c.d)})).sort(byId)};}).sort(byId);
   const pc={};
   Object.keys(L.pc||{}).forEach(id=>{pc[id]={};PCOLORS.forEach(q=>{const o=L.pc[id]&&L.pc[id][q.k]; if(o&&typeof o==='object'){pc[id][q.k]={};Object.keys(o).forEach(c=>{if(o[c]==='v'||o[c]==='x'||o[c]==='c'||o[c]==='xc') pc[id][q.k][c]=o[c];});}});});
-  return{open:!!L.open,rev:!!L.rev,items,pc,
+  return{open:!!L.open,rev:!!L.rev,lot:String(L.lot||'').slice(0,40),items,pc,
     out:pcFlags(L.out),rdy:pcFlags(L.rdy),x:ex,bid,ref,draw,tf,rm,op,pt};
 }
 let loot=parseLoot(null), lootEdit=false, lootPending=false; const lootShow={}, drawBusy={};
@@ -2939,10 +2943,69 @@ function lootDelItem(id){
 }
 function lootRename(id,v){if(isMaster()&&db) R(LP+'/items/'+id+'/n').set(v.trim());}
 function lootClear(){if(isMaster()&&db){lootEdit=false;R(LP).remove();}}
+let lotNameOn=false;
 function lootGo(){
   if(!isMaster()||!db) return;
   if(!loot.items.length){toast('Добавьте хотя бы одну позицию');return;}
-  R(LP+'/open').set(1);
+  if(!lotNameOn){R(LP+'/open').set(1);return;}
+  const d=new Date(), def='Лут '+String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Название лота</h3><p class="note">Оно попадёт в «Историю лотов» (видит только мастер).</p>';
+    const inp=el('input','m-in'); inp.type='text'; inp.value=def; inp.maxLength=60; inp.setAttribute('aria-label','Название лота'); m.appendChild(inp);
+    const go=()=>{const nm=(inp.value.trim()||def).slice(0,60); close(); lootOpenNamed(nm);};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter') go();});
+    const row=el('div','lrow'); row.appendChild(lbtn('Открыть лут','primary',go)); row.appendChild(lbtn('Отмена','',close)); m.appendChild(row);
+    setTimeout(()=>{inp.focus();inp.select();},0);
+  });
+}
+function lootOpenNamed(nm){
+  if(!isMaster()||!db) return;
+  const id=R('board/main/lothist').push().key, now=Date.now(), it={};
+  loot.items.forEach(x=>{it[x.id]={n:(x.n||'без названия').slice(0,120),st:'play',ts:now};});
+  const u={}; u['loot/open']=1; u['loot/lot']=id; u['lothist/'+id]={n:nm,ts:now,it};
+  R('board/main').update(u);
+}
+/* история лотов: lothist/{lotId}={n,ts,it:{itemId:{n,st:play|got|bad,k,ts}}}; видит только мастер */
+let lotHist=[]; const lotOpen={};
+function parseLotHist(m){
+  const H=(m&&m.lothist&&typeof m.lothist==='object')?m.lothist:{}, out=[];
+  Object.entries(H).forEach(([id,v])=>{ if(!v||typeof v!=='object') return;
+    const it=Object.entries(v.it&&typeof v.it==='object'?v.it:{}).map(([iid,x])=>({id:iid,n:String((x&&x.n)||'без названия').slice(0,120),st:(x&&(x.st==='got'||x.st==='bad'))?x.st:'play',k:(x&&PCK[x.k])?x.k:'',ts:numOrNull(x&&x.ts)||0})).sort((a,b)=>a.ts-b.ts);
+    out.push({id,n:String(v.n||'Без названия').slice(0,60),ts:numOrNull(v.ts)||0,it});
+  });
+  out.sort((a,b)=>b.ts-a.ts); return out;
+}
+function lotSet(u,it,st,k){
+  if(!it||!loot.lot||!lotHist.some(l=>l.id===loot.lot)) return;
+  const b='lothist/'+loot.lot+'/it/'+it.id+'/'; u[b+'n']=(it.n||'без названия').slice(0,120); u[b+'st']=st; u[b+'k']=k||null; u[b+'ts']=Date.now();
+}
+function lotDel(l,ids){if(!isMaster()||!db) return; const u={}; ids.forEach(id=>{u['lothist/'+l.id+'/it/'+id]=null;}); R('board/main').update(u);}
+function lotPanel(){
+  if(!isMaster()||!lotHist.length) return null;
+  const dt=el('details','genlog lothist'); if(lotOpen._all) dt.open=true;
+  dt.addEventListener('toggle',()=>{lotOpen._all=dt.open;});
+  dt.appendChild(elt('summary','','История лотов ('+lotHist.length+')'));
+  const ST={play:'разыграно',got:'получено',bad:'уничтожено'};
+  lotHist.forEach(l=>{
+    const d=el('details','lotent'+(l.it.length?'':' empty')); if(lotOpen[l.id]) d.open=true;
+    d.addEventListener('toggle',()=>{lotOpen[l.id]=d.open;});
+    const cnt=s=>l.it.filter(x=>x.st===s).length;
+    d.appendChild(elt('summary','',l.n+' ('+fmtTs(l.ts)+')'+(l.it.length?' · '+l.it.length+' поз.':' · пусто')));
+    const bar=el('div','lrow');
+    if(cnt('bad')) bar.appendChild(lbtn('Удалить все уничтоженные ('+cnt('bad')+')','',b=>arm(b,()=>lotDel(l,l.it.filter(x=>x.st==='bad').map(x=>x.id)))));
+    if(l.it.length) bar.appendChild(lbtn('Очистить список','',b=>arm(b,()=>lotDel(l,l.it.map(x=>x.id)))));
+    bar.appendChild(lbtn('Удалить лот','',b=>arm(b,()=>R('board/main/lothist/'+l.id).remove())));
+    d.appendChild(bar);
+    l.it.forEach(x=>{
+      const r=el('div','lotrow '+x.st);
+      r.appendChild(elt('span','rbadge '+(x.st==='got'?'accepted':(x.st==='bad'?'denied':'')),ST[x.st]));
+      r.appendChild(elt('span','lotn',x.n+(x.k?' — '+nickOf(x.k):'')));
+      const xb=el('button','m-b x'); xb.type='button'; xb.textContent='×'; xb.title='Убрать из истории'; xb.addEventListener('click',()=>lotDel(l,[x.id])); r.appendChild(xb);
+      d.appendChild(r);
+    });
+    dt.appendChild(d);
+  });
+  return dt;
 }
 function lootForce(){if(isMaster()&&db) R(LP+'/rev').set(1);}
 function lootOut(k,on){
@@ -3119,15 +3182,6 @@ function lootDecision(k,M){
     busy.forEach(([it,i])=>c.appendChild(elt('p','lp',(i+1)+'. '+(it.n||'(без названия)')+' — '+T[itemPhase(it)])));
     const r=el('div','lrow'); r.appendChild(lbtn('Открыть заявки','',()=>setTab('req'))); c.appendChild(r); box.appendChild(c);
   }
-  const fl=[]; reqs.forEach(r=>{if(r.k===k&&r.lp==='fin'&&r.st==='accepted') r.li.forEach(x=>{if(x.ln) fl.push([x.i,x.ln]);});}); fl.sort((a,b)=>a[0]-b[0]);
-  const lines=fl.map(x=>x[1]);
-  const lc=el('div','lcard llist'), head=el('div','lch'); head.appendChild(elt('span','','Ваш лут'));
-  const tools=el('span','ltools');
-  tools.appendChild(lbtn(lootShow[k]?'Скрыть':'Показать','',()=>{lootShow[k]=!lootShow[k];renderLoot();}));
-  tools.appendChild(lbtn('Копировать','',()=>copyText(lines.join('\n'))));
-  head.appendChild(tools); lc.appendChild(head);
-  if(lootShow[k]){ if(!lines.length) lc.appendChild(elt('p','lp muted','Пока ничего не получено.')); else {const box=el('div','lpre lsplit'); lines.forEach(t=>box.appendChild(elt('div','lpitem',t))); lc.appendChild(box);} }
-  box.appendChild(lc);
   return box;
 }
 function renderLoot(){
@@ -3139,7 +3193,11 @@ function renderLoot(){
   if(master){
     const bar=el('div','adminbar');
     bar.appendChild(elt('span','lbl','Мастер'));
-    if(!loot.open) bar.appendChild(lbtn('Лут готов','primary',lootGo));
+    if(!loot.open){
+      bar.appendChild(lbtn('Лут готов','primary',lootGo));
+      const nl=el('label','lotnm'); const cb=el('input'); cb.type='checkbox'; cb.checked=lotNameOn; cb.addEventListener('change',()=>{lotNameOn=cb.checked;});
+      nl.appendChild(cb); nl.appendChild(document.createTextNode(' дать название')); nl.title='Если отмечено, при нажатии «Лут готов» сайт спросит название лота и запишет его в «Историю лотов»'; bar.appendChild(nl);
+    }
     else{
       bar.appendChild(lbtn(lootEdit?'Готово':'Редактировать','',()=>{lootEdit=!lootEdit;focusNext=null;renderLoot();}));
       if(!loot.rev) bar.appendChild(lbtn('Вскрыть сейчас','',b=>arm(b,lootForce)));
@@ -3237,6 +3295,7 @@ function renderLoot(){
     if(own){const sec=el('section','lootsec'); sec.appendChild(lootDecision(own,M)); root.appendChild(sec);}
   }
   if(loot.rev){ if(master) M.forEach(lootAutoPack); else if(own) lootAutoPack(own); }
+  if(master){const lp=lotPanel(); if(lp) root.appendChild(lp);}
   if(focusNext){const n=root.querySelector('[data-fid="'+focusNext+'"]'); focusNext=null; if(n) n.focus();}
   setTimeout(lootDrawTick,0);
 }
@@ -3309,7 +3368,7 @@ function reqSend(){
 function reqClose(r){
   if(!(db&&r.k===me.color&&(r.st==='open'||r.st==='wait'))) return;
   /* закрытая лутовая заявка забирает свои предметы из лута, иначе они зависнут «в отправке» */
-  if(['gm','pl','gm2'].includes(r.lp)){const u={}; u['req/'+r.id+'/st']='closed'; r.li.forEach(x=>{u['loot/rm/'+x.id]=1;}); R('board/main').update(u); return;}
+  if(['gm','pl','gm2'].includes(r.lp)){const u={}; u['req/'+r.id+'/st']='closed'; r.li.forEach(x=>{u['loot/rm/'+x.id]=1; lotSet(u,loot.items.find(y=>y.id===x.id),'bad');}); R('board/main').update(u); return;}
   R(RP+'/'+r.id+'/st').set('closed');
 }
 function reqDel(r){if(db&&r.k===me.color&&r.st!=='open'&&r.st!=='wait') R(RP+'/'+r.id).remove();}
@@ -3434,7 +3493,7 @@ function renderItems(){
 function lootFinalize(r,u,over){
   const lines=[]; let n=0;
   r.li.forEach(x=>{const it=loot.items.find(y=>y.id===x.id); if(!it||u['req/'+r.id+'/li/'+x.id]===null) return;
-    const ln=lootLine(x.i-1,Object.assign({},it,{ds:(over&&over[x.id])||it.ds})); u['req/'+r.id+'/li/'+x.id+'/ln']=ln.slice(0,900); lines.push(ln); n++; u['items/'+it.id]=itemRecord(r,it,(over&&over[x.id])||it.ds);});
+    const ln=lootLine(x.i-1,Object.assign({},it,{ds:(over&&over[x.id])||it.ds})); u['req/'+r.id+'/li/'+x.id+'/ln']=ln.slice(0,900); lines.push(ln); n++; u['items/'+it.id]=itemRecord(r,it,(over&&over[x.id])||it.ds); lotSet(u,it,'got',r.k);});
   u['req/'+r.id+'/lp']='fin'; u['req/'+r.id+'/st']='accepted'; u['req/'+r.id+'/d']=(lines.join('\n')||'Ничего не получено').slice(0,2900);
 }
 function lootGmSend(r){
@@ -3457,7 +3516,7 @@ function lootClaim(r){
   const ok=[], bad=[];
   r.li.forEach(x=>{const it=loot.items.find(y=>y.id===x.id); if(it&&(!it.ck.length||lootSat(it,r.k))) ok.push(x); else bad.push(x);});
   if(!confirm('Получить лут?\n'+(ok.length?'Пройдено: '+ok.length+'.\n':'')+(bad.length?'Не пройденные предметы будут удалены: '+bad.length+'.\n':'')+'Изменить потом будет нельзя.')) return;
-  const u={}; bad.forEach(x=>{u['loot/rm/'+x.id]=1; u['req/'+r.id+'/li/'+x.id]=null;});
+  const u={}; bad.forEach(x=>{u['loot/rm/'+x.id]=1; u['req/'+r.id+'/li/'+x.id]=null; lotSet(u,loot.items.find(y=>y.id===x.id),'bad');});
   const needDesc=ok.filter(x=>{const it=loot.items.find(y=>y.id===x.id); return !it.ds.trim();});
   if(needDesc.length) u['req/'+r.id+'/lp']='gm2'; else lootFinalize(r,u,null);
   R('board/main').update(u);
@@ -3509,7 +3568,7 @@ function fridgeOpen(k,ids){
 }
 function fridgeDel(k,ids){
   if(!db||me.role!=='player'||me.color!==k) return;
-  const u={}; ids.forEach(id=>{u['fridge/'+k+'/'+id]=null; u['loot/rm/'+id]=1; delete fzSel[id];}); R('board/main').update(u);
+  const u={}; ids.forEach(id=>{u['fridge/'+k+'/'+id]=null; u['loot/rm/'+id]=1; lotSet(u,loot.items.find(y=>y.id===id),'bad'); delete fzSel[id];}); R('board/main').update(u);
 }
 let fzSel={}, fridgePending=false;
 function renderFridge(){
@@ -3539,6 +3598,7 @@ function renderFridge(){
       const meta=[]; if(dispLv(it)!==null) meta.push('ИЛВЛ '+dispLv(it)); if(it.wt) meta.push('вес '+it.wt); if(it.bs) meta.push('база '+it.bs); if(meta.length) card.appendChild(elt('p','lp muted',meta.join(' · ')));
       if(it.ck.length) card.appendChild(elt('p','lp','Проверки: нужно пройти '+lootNeed(it)+' из '+it.ck.length+' — '+it.ck.map(c=>c.s+' (КС '+lootDC(it,c)+')').join(', ')));
       else card.appendChild(elt('p','lp muted','Проверки не нужны'));
+      if(isMaster()){const lt=lotHist.find(l=>l.it.some(y=>y.id===id)); if(lt) card.appendChild(elt('p','lp muted','Лот: «'+lt.n+'» ('+fmtTs(lt.ts)+')'));}
       const ta=el('textarea','m-in rta'); ta.rows=2; ta.maxLength=1500; ta.value=f.note; ta.placeholder='Когда, где, с кого и как получили этот лут'; ta.readOnly=!own;
       if(own) ta.addEventListener('change',()=>fridgeNote(k,id,ta.value));
       card.appendChild(ta);
@@ -3571,7 +3631,7 @@ function lootReqCard(r,master){
     }else if(r.lp==='gm2'){
       c.appendChild(elt('p','lp','Игрок прошёл проверки. Напишите описание предметов ниже (автоопознанные с готовым описанием не показаны) — игрок получит весь лут одним сообщением. Проклятие добавится само, тип — если вы его показали.'));
       items.forEach(([x,it])=>{if(!it||it.ds.trim()) return; const w=el('div','lxf'); w.appendChild(elt('div','lxn',reqLine(x.i,x)+(it.lv!==null?' (ИЛВЛ '+it.lv+')':'')+(it.ck.length?'':' — автоопознан')));
-        if(it.fn) w.appendChild(elt('p','lp','Из холодильника, описание игрока: '+it.fn));
+        if(it.fn){const lt=lotHist.find(l=>l.it.some(y=>y.id===it.id)); w.appendChild(elt('p','lp','Из холодильника'+(lt?', лот «'+lt.n+'» ('+fmtTs(lt.ts)+')':'')+', описание игрока: '+it.fn));}
         lootRollEls(it).forEach(x=>w.appendChild(x));
         {const nr=el('div','lxr'); [['Вес','wt',it.wt],['База','bs',it.bs]].forEach(([lab,f,v])=>{const l=el('label','lxl'); l.appendChild(document.createTextNode(lab+' ')); const i=el('input','m-sq'); i.type='text'; i.inputMode='numeric'; i.size=3; i.value=v===null?'':v; i.addEventListener('change',()=>lootItemSet(it.id,f,i.value)); l.appendChild(i); nr.appendChild(l);}); w.appendChild(nr);}
         const ta=el('textarea','m-in rta'); ta.rows=3; ta.placeholder='Описание предмета'; ta.maxLength=600; ta.value=lootDesc[r.id+'|'+x.id]!==undefined?lootDesc[r.id+'|'+x.id]:it.ds;
@@ -4811,7 +4871,7 @@ function start(){
       if(tab==='tetris') requestRender(); else renderTop();
     }
     if(sm!==sigM){
-      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick();
+      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); lotHist=parseLotHist(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick();
       renderCursors();
       if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='items') renderItems(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
       renderTop();
