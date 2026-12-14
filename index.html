@@ -2722,7 +2722,7 @@ function parseGenConf(m){try{const s=m&&m.genconf; if(typeof s!=='string'||!s) r
 function parseGenLog(m){
   return Object.entries((m&&m.genlog&&typeof m.genlog==='object')?m.genlog:{}).map(([id,g])=>{g=g||{};
     return{id,ts:numOrNull(g.ts)||0,pi:numOrNull(g.pi)||0,pt:String(g.pt||'').slice(0,40),s:numOrNull(g.s)||0,n:numOrNull(g.n)||0,cf:String(g.cf||'').replace(/[^0-9a-f]/g,'').slice(0,12),res:(Array.isArray(g.res)?g.res:[]).map(x=>String(x).slice(0,520))};
-  }).sort((a,b)=>b.ts-a.ts);
+  }).sort((a,b)=>b.ts-a.ts).filter((g,i,a)=>a.findIndex(h=>h.pi===g.pi&&h.s===g.s&&h.n===g.n&&h.res.join('|')===g.res.join('|'))===i);
 }
 async function genPulse(){
   const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),15000);
@@ -2943,7 +2943,7 @@ function lootDelItem(id){
 }
 function lootRename(id,v){if(isMaster()&&db) R(LP+'/items/'+id+'/n').set(v.trim());}
 function lootClear(){if(isMaster()&&db){lootEdit=false;R(LP).remove();}}
-let lotNameOn=false;
+let lotNameOn=false, lotOpening=false;
 function lootGo(){
   if(!isMaster()||!db) return;
   if(!loot.items.length){toast('Добавьте хотя бы одну позицию');return;}
@@ -2959,7 +2959,7 @@ function lootGo(){
   });
 }
 function lootOpenNamed(nm){
-  if(!isMaster()||!db) return;
+  if(!isMaster()||!db||loot.open||lotOpening) return; lotOpening=true; setTimeout(()=>{lotOpening=false;},4000);
   const id=R('board/main/lothist').push().key, now=Date.now(), it={};
   loot.items.forEach(x=>{it[x.id]={n:(x.n||'без названия').slice(0,120),st:'play',ts:now};});
   const u={}; u['loot/open']=1; u['loot/lot']=id; u['lothist/'+id]={n:nm,ts:now,it};
@@ -3085,10 +3085,18 @@ function lootAutoPack(k){
   const M=lootMembers(); if(!M.includes(k)||lootPendFor(k,M)) return;
   const mine=lootMine(k,M).filter(([it])=>itemPhase(it)==='new'); if(!mine.length) return;
   const key='P'+k+'_'+mine[0][0].id; if(lootSent[key]) return; lootSent[key]=1;
-  const d=mainData[k], ch=(d&&d.chars&&d.chars.length)?charName(d,d.chars[0].id):'', li={};
-  mine.forEach(([it,i])=>{li[it.id]={n:(it.n||'без названия').slice(0,80),i:i+1};});
-  const rec={k,ch,t:'Лут: пакет на проверку',st:'open',lp:'gm',ts:Date.now(),li,d:mine.map(([it,i])=>reqLine(i+1,it)).join('\n').slice(0,2900)};
-  R(RP+'/'+key).transaction(c=>c?undefined:rec,err=>{if(err) delete lootSent[key];});
+  /* защита от дублей: каждая позиция «захватывается» один раз (loot/pk/{id}), пакет собирается только из захваченных */
+  const won=[]; let left=mine.length, bad=false;
+  const fin=()=>{
+    if(--left>0) return;
+    if(bad){delete lootSent[key];}
+    if(!won.length) return;
+    const d=mainData[k], ch=(d&&d.chars&&d.chars.length)?charName(d,d.chars[0].id):'', li={};
+    won.sort((a,b)=>a[1]-b[1]); won.forEach(([it,i])=>{li[it.id]={n:(it.n||'без названия').slice(0,80),i:i+1};});
+    const rec={k,ch,t:'Лут: пакет на проверку',st:'open',lp:'gm',ts:Date.now(),li,d:won.map(([it,i])=>reqLine(i+1,it)).join('\n').slice(0,2900)};
+    R(RP+'/P'+k+'_'+won[0][0].id).transaction(c=>c?undefined:rec);
+  };
+  mine.forEach(([it,i])=>R(LP+'/pk/'+it.id).transaction(c=>c?undefined:k,(err,ok)=>{if(err) bad=true; else if(ok) won.push([it,i]); fin();}));
 }
 function copyText(t){
   const done=()=>toast('Скопировано');
@@ -3474,7 +3482,7 @@ function itemCard(x){
   if(x.ty) c.appendChild(elt('div','itm','Тип: '+x.ty));
   const src=x.src==='player'?'от игрока '+(x.fr&&PCK[x.fr]?nickOf(x.fr):'?'):(x.src==='program'?'из программы':'лут');
   c.appendChild(elt('div','itm',src+(x.ts?' · '+fmtTs(x.ts):'')));
-  if(x.ds){const d=el('details'); d.appendChild(elt('summary','','Описание')); d.appendChild(elt('p','itd',x.ds)); c.appendChild(d);}
+  if(x.ds) c.appendChild(elt('p','itd',x.ds));
   const a=el('div','ita');
   a.appendChild(lbtn(x.got?'Снять «получено»':'Получено',x.got?'':'primary',()=>itemGot(x)));
   a.appendChild(lbtn('Передать…','',()=>itemSend(x)));
