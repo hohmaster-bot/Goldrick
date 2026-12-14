@@ -2905,7 +2905,7 @@ function itemsBadge(){
   const n=itemsMine().filter(x=>!x.got).length; b.textContent='Предметы'+(n?' ('+n+')':'');
 }
 function itemGot(x){if(!db||me.role!=='player'||x.k!==me.color) return; R('board/main/items/'+x.id).update(x.got?{got:0,gts:null,gby:null}:{got:1,gts:Date.now(),gby:'site'});}
-function itemDel(x){if(!db||me.role!=='player'||x.k!==me.color) return; if(!confirm('Удалить предмет «'+(x.n||'без названия')+'»?\nОтменить будет нельзя.')) return; R('board/main/items/'+x.id).remove();}
+function itemDel(x){if(!db||me.role!=='player'||x.k!==me.color) return; R('board/main/items/'+x.id).remove();}
 function itemSend(x){
   if(!db||me.role!=='player'||x.k!==me.color) return;
   const to=PCOLORS.filter(pc=>pc.k!==me.color&&(colorsTaken[pc.k]||(mainData[pc.k]&&mainData[pc.k].nick)));
@@ -2935,7 +2935,7 @@ function itemCard(x){
   a.appendChild(lbtn(x.got?'Снять «получено»':'Получено',x.got?'':'primary',()=>itemGot(x)));
   a.appendChild(lbtn('Передать…','',()=>itemSend(x)));
   if(x.code) a.appendChild(lbtn('Копировать код','',()=>copyText(x.code)));
-  a.appendChild(lbtn('Удалить','',()=>itemDel(x)));
+  a.appendChild(lbtn('Удалить','',b=>arm(b,()=>itemDel(x))));
   c.appendChild(a); return c;
 }
 function renderItems(){
