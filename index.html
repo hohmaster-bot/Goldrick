@@ -662,7 +662,11 @@ button.ck-b:hover{background:var(--surface-2)}
 .dvc[data-k="c"][data-v="1"],.dvc[data-k="p"][data-v="2"]{background:#E5484D}
 .dvc[data-k="c"][data-v="2"],.dvc[data-k="p"][data-v="3"]{background:#22A559}
 .dvc[data-k="p"][data-v="1"]{background:#9aa0a6}
-.dvt th.dvname,.dvt td.dvname{position:sticky;left:0;z-index:2;background:var(--surface)}
+.dvt th.dvname,.dvt td.dvname{position:sticky;left:84px;z-index:2;background:var(--surface);white-space:nowrap;max-width:none}
+.dvt th.dvnum,.dvt td.dvnum{position:sticky;left:0;z-index:2;background:var(--surface);width:32px;min-width:32px;max-width:32px;padding:3px 2px;color:var(--muted)}
+.dvt th.dvact,.dvt td.dvact{position:sticky;left:32px;z-index:2;background:var(--surface);width:52px;min-width:52px;max-width:52px;padding:3px 2px;white-space:nowrap}
+.dvt th.dvnum,.dvt th.dvact{z-index:3;background:var(--surface-2)}
+.dvt td.dvact .dvq{margin:0 1px;width:20px;height:20px;font-size:11px}
 .dvt th.dvname{z-index:3;background:var(--surface-2)}
 .dvt .dvfirstch{border-left:4px solid var(--fg)}
 .dvq{width:26px;height:26px;border-radius:6px;font-size:14px}
@@ -3760,7 +3764,7 @@ function renderDvory(){
   const wrap=el('div','dvwrap'), tb=el('table','dvt'); wrap.appendChild(tb); root.appendChild(wrap);
   const chars=dvChars(), th=el('thead'), hr=el('tr');
   const addTh=(txt,cls,title,color)=>{const t=el('th',cls||''); t.textContent=txt; if(title) t.title=title; if(color){t.style.borderBottom='4px solid '+colorOf(color);} hr.appendChild(t);};
-  addTh('Двор','dvname'); dvory.cities.forEach((n,i)=>{if(!dvUi.cOff[i+1]) addTh(n,'dvcol');});
+  addTh('№','dvnum'); addTh('','dvact'); addTh('Двор','dvname'); dvory.cities.forEach((n,i)=>{if(!dvUi.cOff[i+1]) addTh(n,'dvcol');});
   chars.forEach((c,ci)=>addTh(c.name,'dvcol dvch'+(ci===0?' dvfirstch':''),nickOf(c.color),c.color)); addTh('Организация','dvorg');
   th.appendChild(hr); tb.appendChild(th); const tbody=el('tbody'); tbody.id='dvTbody'; tb.appendChild(tbody);
   dvRows();
@@ -3768,12 +3772,14 @@ function renderDvory(){
 function dvRows(){
   const tbody=document.getElementById('dvTbody'); if(!tbody) return; tbody.textContent='';
   const chars=dvChars(), L=dvShown();
-  L.forEach(d=>{
+  L.forEach((d,li)=>{
     const tr=el('tr');
+    tr.appendChild(elt('td','dvnum',String(li+1)));
+    const ac=el('td','dvact');
     const nm=el('td','dvname'); if(d.t) nm.appendChild(elt('span','dvtier',DV_ROM[d.t])); nm.appendChild(elt('span','dvn',d.n));
-    const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(d)); nm.appendChild(bk);
-    const ed=el('button','dvq dved'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>dvEditModal(d)); nm.appendChild(ed);
-    tr.appendChild(nm);
+    const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(d)); ac.appendChild(bk);
+    const ed=el('button','dvq dved'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>dvEditModal(d)); ac.appendChild(ed);
+    tr.appendChild(ac); tr.appendChild(nm);
     for(let i=1;i<=5;i++) if(!dvUi.cOff[i]) tr.appendChild(dvCell(d,'c',i));
     chars.forEach((c,ci)=>tr.appendChild(dvCell(d,'p',c.key,null,ci===0)));
     const o=el('td','dvorg'); const inp=el('input'); inp.type='text'; inp.maxLength=200; inp.value=d.org; inp.addEventListener('change',()=>dvSet(d.id,'org',inp.value.trim())); o.appendChild(inp); tr.appendChild(o);
@@ -3840,7 +3846,7 @@ async function btPrepare(local){
     for(const m of mobs){ m.ups=await dist(m.adv); }
     const tot=mobs.reduce((a,m)=>a+m.net,0), plan=mobs.reduce((a,m)=>a+m.pl,0), real=mobs.reduce((a,m)=>a+m.lv,0);
     const side_adv=Math.abs(tot)>3?Math.floor(Math.abs(tot)/3):0;
-    const b={ts:Date.now(),pi:p.pi,src:local?'local':'nist',s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',al,en,advs:await dist(side_adv),mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
+    const b={ts:Date.now(),name:btName.trim().slice(0,50),pi:p.pi,src:local?'local':'nist',s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',al,en,advs:await dist(side_adv),mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
     const u={battle:JSON.stringify(b)};
     u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n:mobs.length*4,cf,res:['Бой: мобов '+mobs.length+', дворов выпало '+mobs.reduce((s,m)=>s+m.neg+m.pos,0)]};
     if(genConf) u['genconfs/'+cf]=JSON.stringify(cfg);
@@ -3863,14 +3869,21 @@ function btMark(i,st){
   if(!battle||battle.done) return; const b=JSON.parse(JSON.stringify(battle)), m=b.mobs.find(x=>x.i===i); if(!m) return;
   m.st=(m.st===st)?'':st; btSave(b);
 }
+let btName='';
 function btFinish(){
   if(!battle||battle.done||!db||!isMaster()) return;
-  const b=JSON.parse(JSON.stringify(battle)), u={}; let n=0;
+  const b=JSON.parse(JSON.stringify(battle)), u={}, ids=[]; let n=0, opened=false;
   b.mobs.filter(m=>m.st==='k').forEach(m=>m.items.forEach(it=>{
     const k=R(LP+'/items').push().key, rec={n:'',tp:it.tp,gr:it.gr,ml:it.ml,lv:it.lv}; if(it.cs) rec.cs=true; if(it.mu) rec.mu=it.mu;
-    u['loot/items/'+k]=rec; n++;}));
-  b.done=1; u.battle=JSON.stringify(b);
-  R('board/main').update(u); toast(n?'Лут убитых мобов перенесён в таблицу лута: '+n:'Бой закончен. Убитых мобов нет, лут не перенесён.');
+    u['loot/items/'+k]=rec; ids.push(k); n++;}));
+  /* лут сразу открывается игрокам, без кнопки «Лут готов» (если лут уже открыт, предметы просто добавляются) */
+  if(n&&!loot.open&&!lotOpening){
+    const id=R('board/main/lothist').push().key, now=Date.now(), it={}, d=new Date();
+    loot.items.concat(ids.map(i=>({id:i,n:''}))).forEach(x=>{it[x.id]={n:(x.n||'без названия').slice(0,120),st:'play',ts:now};});
+    u['loot/open']=1; u['loot/lot']=id; u['lothist/'+id]={n:((b.name||'Бой')+' '+String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')).slice(0,60),ts:now,it}; opened=true;
+  }
+  b.done=1; u.battle=JSON.stringify(b); btName='';
+  R('board/main').update(u); toast(n?(opened?'Лут убитых мобов открыт игрокам: ':'Лут убитых мобов добавлен в таблицу лута: ')+n:'Бой закончен. Убитых мобов нет, лут не перенесён.');
 }
 function btCourtBox(title,list,chars){
   if(!list||!list.length) return null;
@@ -3911,10 +3924,12 @@ function renderBattle(){
       if(btRows.length>1) row.appendChild(lbtn('×','',()=>{btRows.splice(i,1); renderBattle();}));
       card.appendChild(row);
     });
+    const nmr=el('div','dvfld'); const nmi=el('input'); nmi.type='text'; nmi.maxLength=50; nmi.value=btName; nmi.placeholder='Например: Битва при холме'; nmi.style.width='260px'; nmi.setAttribute('aria-label','Название боя');
+    nmi.addEventListener('input',()=>{btName=nmi.value;}); nmr.appendChild(elt('span','','Название боя')); nmr.appendChild(nmi); card.appendChild(nmr);
     const bb=el('div','dvbtns'); bb.appendChild(lbtn('+ Строка','',()=>{btRows.push({n:1,cr:'1'}); renderBattle();}));
     const go=lbtn(btBusy?'Готовим…':'Подготовить бой','primary',()=>btPrepare()); go.disabled=btBusy; bb.appendChild(go); card.appendChild(bb);
     const stt=elt('p','btl',btBusy?'Подготовка…':''); stt.id='btStat'; card.appendChild(stt);
-    card.appendChild(elt('p','note','У каждого моба 4 предмета. ЦР можно дробью (1/2, 1/3, 1/4): для лута такой моб считается как ЦР 1. Лут генерируется сразу и скрыт. Дворы берутся из вкладки «Дворы»: союзников столько, сколько всего отрицательных мутаций у мобов, врагов столько, сколько положительных.'));
+    card.appendChild(elt('p','note','У каждого моба 4 предмета. ЦР можно дробью (1/2, 1/3, 1/4): для лута такой моб считается как ЦР 1. Лут генерируется сразу и скрыт. Название боя видит только мастер: оно попадёт в «Историю лотов» вместе с датой. Дворы берутся из вкладки «Дворы»: союзников столько, сколько всего отрицательных мутаций у мобов, врагов столько, сколько положительных.'));
     root.appendChild(card); return;
   }
   const page=el('div','btpage'), cL=el('div','btside2 btsL'), cC=el('div','btmid'), cR=el('div','btside2 btsR');
