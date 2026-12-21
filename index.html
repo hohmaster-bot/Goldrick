@@ -3687,7 +3687,7 @@ async function btPrepare(){
       const net=pos-neg; mobs.push({i:num,cr:r.cr,st:'',neg,pos,net,adv:btAdv(net),lv,items});
     }
     const pick=async k=>{const o=[]; for(let i=0;i<k;i++) o.push(dvory.list[await int(dvory.list.length)].id); return o;};
-    const al=await pick(3), en=await pick(5);
+    const al=await pick(mobs.reduce((a,m)=>a+m.neg,0)), en=await pick(mobs.reduce((a,m)=>a+m.pos,0));
     const side=ids=>{const c={}; ids.forEach(id=>{c[id]=(c[id]||0)+1;}); return Object.entries(c).map(([id,n])=>{const d=dvory.list.find(x=>x.id===id)||{n:'?',p:{}};
       return {id,n:d.n,k:n,p:Object.assign({},d.p)};});};
     const tot=mobs.reduce((a,m)=>a+m.net,0), plan=mobs.reduce((a,m)=>a+4*m.cr,0), real=mobs.reduce((a,m)=>a+m.lv,0);
@@ -3749,7 +3749,7 @@ function renderBattle(){
     });
     const bb=el('div','dvbtns'); bb.appendChild(lbtn('+ Строка','',()=>{btRows.push({n:1,cr:1}); renderBattle();}));
     const go=lbtn(btBusy?'Готовим…':'Подготовить бой','primary',()=>btPrepare()); go.disabled=btBusy; bb.appendChild(go); card.appendChild(bb);
-    card.appendChild(elt('p','note','У каждого моба 4 предмета. Лут генерируется сразу и скрыт. Дворы берутся из вкладки «Дворы»: 3 союзника и 5 врагов.'));
+    card.appendChild(elt('p','note','У каждого моба 4 предмета. Лут генерируется сразу и скрыт. Дворы берутся из вкладки «Дворы»: союзников столько, сколько всего отрицательных мутаций у мобов, врагов столько, сколько положительных.'));
     root.appendChild(card); return;
   }
   const card=el('div','lcard'); card.appendChild(elt('h3','','Отчёт'));
