@@ -2818,8 +2818,8 @@ function parseGenLog(m){
     return{id,ts:numOrNull(g.ts)||0,pi:numOrNull(g.pi)||0,pt:String(g.pt||'').slice(0,40),s:numOrNull(g.s)||0,n:numOrNull(g.n)||0,cf:String(g.cf||'').replace(/[^0-9a-f]/g,'').slice(0,12),res:(Array.isArray(g.res)?g.res:[]).map(x=>String(x).slice(0,520))};
   }).sort((a,b)=>b.ts-a.ts).filter((g,i,a)=>a.findIndex(h=>h.pi===g.pi&&h.s===g.s&&h.n===g.n&&h.res.join('|')===g.res.join('|'))===i);
 }
-async function genPulse(){
-  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),15000);
+async function genPulse(ms){
+  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),ms||15000);
   try{
     const r=await fetch(GEN_URL,{cache:'no-store',signal:ac.signal}); if(!r.ok) throw new Error('http '+r.status);
     const p=(await r.json()).pulse;
@@ -3775,16 +3775,28 @@ const btAdv=n=>n>=6?3:n>=4?2:n>=3?1:0;
 function parseBattle(m){try{const s=m&&m.battle; if(typeof s!=='string'||!s) return null; const b=JSON.parse(s); return (b&&Array.isArray(b.mobs))?b:null;}catch(e){return null;}}
 function btSave(b){return R('board/main/battle').set(b?JSON.stringify(b):null);}
 const btStr=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
-async function btPrepare(){
+function btStat(t){const e=document.getElementById('btStat'); if(e) e.textContent=t;}
+const btTO=(pr,ms,what)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error(what+': нет ответа за '+Math.round(ms/1000)+' с')),ms); pr.then(v=>{clearTimeout(t);res(v);},e=>{clearTimeout(t);rej(e);});});
+async function btPrepare(local){
   if(!isMaster()||!db||btBusy) return;
   const rows=btRows.map(r=>({n:Math.max(0,r.n|0),c:btCr(r.cr),t:r.cr})).filter(r=>r.n>0);
   if(rows.some(r=>!r.c)){toast('ЦР вводится числом или дробью: 3, 1/2, 1/3, 1/4');return;}
   if(!rows.length){toast('Добавьте хотя бы одного моба');return;}
   if(!dvory.list.length){toast('Сначала заполните справочник дворов');return;}
-  btBusy=true; renderBattle(); let stage='nist';
+  btBusy=true; renderBattle(); let stage='nist', askLocal=false; const t0=Date.now(), tick=setInterval(()=>{const e=document.getElementById('btStat'); if(e&&btBusy) e.textContent=e.textContent.replace(/ \(\d+ с\)$/,'')+' ('+Math.round((Date.now()-t0)/1000)+' с)';},1000);
   try{
-    const cfg=genCur(), cf=await genHash(cfg), p=await genPulse(); stage='run';
-    let s=0; const ok=await new Promise((res,rej)=>R('board/main/genseq/'+p.pi).transaction(c=>{s=(c||0)+1; return s;},(e,c)=>e?rej(e):res(c)));
+    const cfg=genCur(), cf=await genHash(cfg); let p, s=0, ok=true;
+    if(local){
+      /* резервный генератор: криптослучайные байты браузера вместо числа NIST; помечается в отчёте и журнале */
+      btStat('1/3 Резервный генератор (браузер)…'); stage='run';
+      const bytes=crypto.getRandomValues(new Uint8Array(64)); p={pi:-Date.now(),pt:'резервный генератор (браузер)',ov:Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()}; s=1;
+    } else {
+      btStat('1/4 Запрашиваем случайное число у NIST…');
+      try{ p=await genPulse(8000); }catch(e1){ btStat('1/4 NIST не ответил, повторяем…'); p=await genPulse(8000); }
+      stage='run'; btStat('2/4 Берём номер броска…');
+      ok=await btTO(new Promise((res,rej)=>R('board/main/genseq/'+p.pi).transaction(c=>{s=(c||0)+1; return s;},(e,c)=>e?rej(e):res(c))),12000,'номер броска');
+    }
+    btStat('3/4 Генерируем мобов, лут и дворы…');
     if(!ok) throw new Error('no seq');
     const int=genStream(p.ov,s), mobs=[]; let num=0;
     for(const r of rows) for(let q=0;q<r.n;q++){
@@ -3802,16 +3814,24 @@ async function btPrepare(){
     for(const m of mobs){ m.al=side(await pick(m.neg)); m.en=side(await pick(m.pos)); }
     const tot=mobs.reduce((a,m)=>a+m.net,0), plan=mobs.reduce((a,m)=>a+m.pl,0), real=mobs.reduce((a,m)=>a+m.lv,0);
     const side_adv=Math.abs(tot)>3?Math.floor(Math.abs(tot)/3):0;
-    const b={ts:Date.now(),pi:p.pi,s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
+    const b={ts:Date.now(),pi:p.pi,src:local?'local':'nist',s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
     const u={battle:JSON.stringify(b)};
     u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n:mobs.length*4,cf,res:['Бой: мобов '+mobs.length+', дворов выпало '+mobs.reduce((s,m)=>s+m.neg+m.pos,0)]};
     if(genConf) u['genconfs/'+cf]=JSON.stringify(cfg);
-    await R('board/main').update(u);
-    toast('Бой подготовлен. Число NIST №'+p.pi);
+    btStat('4/4 Сохраняем бой…'); await btTO(R('board/main').update(u),20000,'сохранение');
+    toast(local?'Бой подготовлен резервным генератором.':'Бой подготовлен. Число NIST №'+p.pi);
   }catch(e){
-    toast(stage==='nist'?'Не удалось получить случайное число от NIST. Бой не создан, попробуйте ещё раз.':'Не удалось подготовить бой, попробуйте ещё раз.');
+    if(stage==='nist') askLocal=true; else toast('Не удалось подготовить бой: '+((e&&e.message)||'ошибка')+'. Бой не создан, попробуйте ещё раз.');
   }
+  clearInterval(tick);
   btBusy=false; renderBattle();
+  if(askLocal) btAskLocal();
+}
+function btAskLocal(){
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Обнаружена проблема с соединением</h3><p>Не удалось получить случайное число от NIST. Использовать резервный генератор?</p><p class="note">Это крайняя мера: числа берёт сам браузер, а не NIST. В отчёте и журнале будет пометка.</p>';
+    const row=el('div','dvbtns'); row.appendChild(lbtn('Использовать резервный генератор','primary',()=>{close(); btPrepare(true);})); row.appendChild(lbtn('Отмена','',close)); m.appendChild(row);
+  });
 }
 function btMark(i,st){
   if(!battle||battle.done) return; const b=JSON.parse(JSON.stringify(battle)), m=b.mobs.find(x=>x.i===i); if(!m) return;
@@ -3859,12 +3879,13 @@ function renderBattle(){
     });
     const bb=el('div','dvbtns'); bb.appendChild(lbtn('+ Строка','',()=>{btRows.push({n:1,cr:'1'}); renderBattle();}));
     const go=lbtn(btBusy?'Готовим…':'Подготовить бой','primary',()=>btPrepare()); go.disabled=btBusy; bb.appendChild(go); card.appendChild(bb);
+    const stt=elt('p','btl',btBusy?'Подготовка…':''); stt.id='btStat'; card.appendChild(stt);
     card.appendChild(elt('p','note','У каждого моба 4 предмета. ЦР можно дробью (1/2, 1/3, 1/4): для лута такой моб считается как ЦР 1. Лут генерируется сразу и скрыт. Дворы берутся из вкладки «Дворы»: союзников столько, сколько всего отрицательных мутаций у мобов, врагов столько, сколько положительных.'));
     root.appendChild(card); return;
   }
   const card=el('div','lcard'); card.appendChild(elt('h3','','Отчёт'));
   const diff=b.real-b.plan;
-  card.appendChild(elt('p','btl','1. Запланированный ИЛВЛ: '+b.plan+', реальный: '+b.real+' (разница '+btStr(diff)+'). '+(b.adv?'В бою имеет преимущества '+(b.who==='pl'?'сторона игроков':'сторона врагов')+': ×'+b.adv+' [список преимуществ будет позже] (итог мутаций '+btStr(b.tot)+').':'Преимуществ у сторон нет (итог мутаций '+btStr(b.tot)+').')));
+  card.appendChild(elt('p','btl','1. Запланированный ИЛВЛ: '+b.plan+', реальный: '+b.real+' (разница '+btStr(diff)+'). '+(b.adv?'В бою имеет преимущества '+(b.who==='pl'?'сторона игроков':'сторона врагов')+': ×'+b.adv+' [список преимуществ будет позже] (итог мутаций '+btStr(b.tot)+').':'Преимуществ у сторон нет (итог мутаций '+btStr(b.tot)+').')+(b.src==='local'?' ⚠ Использован резервный генератор (браузер), а не NIST.':'')));
   const st=b.mobs.filter(m=>m.adv>0);
   card.appendChild(elt('p','btl','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
   st.forEach(m=>card.appendChild(elt('div','btl','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → усилений: ×'+m.adv+' [список усилений будет позже]')));
@@ -5309,5 +5330,3 @@ start();
 </script>
 </body>
 </html>
-
-successfully downloaded text file (SHA: 924d5d4431583ae5d257ea7ff83c26f81e91910b)
