@@ -698,6 +698,15 @@ button.ck-b:hover{background:var(--surface-2)}
 .btgrid .btC{text-align:center}
 @media (max-width:900px){.btgrid .btrow{grid-template-columns:1fr}.btgrid .btC{order:-1}}
 .btfootc{margin-top:12px!important}
+.btgrid{gap:6px!important}
+.btgrid .btrow{gap:6px!important}
+.btgrid .btcol{padding:6px 10px!important;min-height:0!important}
+.btgrid .btcap{margin-bottom:2px}
+.btgrid .btcourt{margin:2px 0;padding-left:0;border-left:0;font-size:14px;line-height:1.35}
+.btgrid .btside{margin:0}.btgrid .btl{margin:1px 0}
+.btt{font-weight:700}.bts{color:var(--fg)}
+.btgrid .btbtn2{margin:4px 0}.btgrid .btmn{font-size:15px}
+#battleBody .lcard{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -3789,7 +3798,7 @@ async function btPrepare(){
     }
     const pick=async k=>{const o=[]; for(let i=0;i<k;i++) o.push(dvory.list[await int(dvory.list.length)].id); return o;};
     const side=ids=>{const c={}; ids.forEach(id=>{c[id]=(c[id]||0)+1;}); return Object.entries(c).map(([id,n])=>{const d=dvory.list.find(x=>x.id===id)||{n:'?',p:{}};
-      return {id,n:d.n,k:n,p:Object.assign({},d.p)};});};
+      return {id,n:d.n,t:d.t||0,k:n,p:Object.assign({},d.p)};});};
     for(const m of mobs){ m.al=side(await pick(m.neg)); m.en=side(await pick(m.pos)); }
     const tot=mobs.reduce((a,m)=>a+m.net,0), plan=mobs.reduce((a,m)=>a+m.pl,0), real=mobs.reduce((a,m)=>a+m.lv,0);
     const side_adv=Math.abs(tot)>3?Math.floor(Math.abs(tot)/3):0;
@@ -3820,11 +3829,11 @@ function btFinish(){
 function btSideBlock(root,title,list,chars){
   const box=el('div','btside'); if(title) box.appendChild(elt('h4','',title)); if(!list.length) box.appendChild(elt('div','btl','—'));
   list.forEach(x=>{
-    const row=el('div','btcourt'), hd=el('div','btch'); hd.appendChild(elt('b','',x.n)); hd.appendChild(document.createTextNode(' — '+btStatus(x.k)+(x.k>1?' (×'+x.k+')':''))); row.appendChild(hd);
-    const pl=el('div','btpl'); let any=false;
-    (chars||[]).forEach(c=>{const v=x.p[c.key]; if(!v) return; any=true; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color); pl.appendChild(s);});
-    if(!any) pl.appendChild(elt('span','btp n','ни у кого нет'));
-    row.appendChild(pl); box.appendChild(row);
+    const row=el('div','btcourt');
+    row.appendChild(elt('b','',x.n)); if(x.t) row.appendChild(elt('span','btt',' '+DV_ROM[x.t])); row.appendChild(elt('span','bts',' · '+btStatus(x.k)+(x.k>1?' ×'+x.k:'')));
+    const pl=(chars||[]).filter(c=>x.p[c.key]===3||x.p[c.key]===2);
+    pl.forEach((c,i)=>{const s=elt('span','btp '+(x.p[c.key]===3?'g':'r'),c.name); s.title=nickOf(c.color); row.appendChild(document.createTextNode(i?', ':' · ')); row.appendChild(s);});
+    box.appendChild(row);
   });
   root.appendChild(box);
 }
@@ -3859,11 +3868,11 @@ function renderBattle(){
   const st=b.mobs.filter(m=>m.adv>0);
   card.appendChild(elt('p','btl','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
   st.forEach(m=>card.appendChild(elt('div','btl','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → усилений: ×'+m.adv+' [список усилений будет позже]')));
-  card.appendChild(elt('p','btl','3–4. Мобы. Слева дворы, союзные игрокам (враги моба), справа дворы, союзные врагам (союзники моба). Лут скрыт, раскрывается по клику на моба.'));
+  card.appendChild(elt('p','btl','3–4. Мобы. Слева враги моба (дворы, союзные игрокам), справа союзники моба (дворы, союзные врагам). Игроки показаны, если двор у них зелёный или красный. Лут скрыт, раскрывается по клику.'));
   const grid=el('div','btgrid');
   b.mobs.forEach(m=>{
     const row=el('div','btrow'+(m.st?' '+m.st:'')), L=el('div','btcol btL'), C=el('div','btcol btC'), Rr=el('div','btcol btR');
-    L.appendChild(elt('div','btcap','Союзно игрокам (враги моба №'+m.i+')')); Rr.appendChild(elt('div','btcap','Союзно врагам (союзники моба №'+m.i+')'));
+    L.appendChild(elt('div','btcap','Враги моба №'+m.i)); Rr.appendChild(elt('div','btcap','Союзники моба №'+m.i));
     btSideBlock(L,'',m.en||[],b.chars); btSideBlock(Rr,'',m.al||[],b.chars);
     C.appendChild(elt('div','btmn','Моб №'+m.i)); C.appendChild(elt('div','btl','ЦР '+m.cr)); C.appendChild(elt('div','btl','мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net))); if(m.adv) C.appendChild(elt('div','btl','усилен ×'+m.adv+' [список усилений будет позже]'));
     const bs=el('div','btbtn2'); bs.appendChild(lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k'))); bs.appendChild(lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'))); C.appendChild(bs);
