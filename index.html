@@ -102,7 +102,7 @@ h1 input{font:inherit;letter-spacing:inherit;color:var(--fg);background:var(--su
 .grip{color:var(--muted);display:grid;place-items:center;flex:none}
 .grip svg{width:12px;height:16px;fill:currentColor;stroke:none}
 .avatar{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 13px var(--font-body);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
-.name{flex:1;min-width:0;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.15;overflow-wrap:anywhere;white-space:normal}
 .ib{width:26px;height:26px;border-radius:7px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
 .ib:hover{background:var(--accent-soft);color:var(--accent)}
 .ib.info{width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;font:italic 700 13px/1 Georgia,"Times New Roman",serif}
@@ -522,7 +522,16 @@ button.ck-b:hover{background:var(--surface-2)}
 .rbadge.denied{color:var(--court-red);border-color:var(--bad)}
 .rbadge.open{color:#8A6A00;border-color:var(--warn)}
 /* ---------- календарь ---------- */
-.calwrap{width:800px;max-width:100%;margin:8px auto 0}
+.calpage{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;margin-top:8px}
+.calpage .calwrap{margin:0}
+.calwho{width:250px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.calwho h3{margin:0 0 8px;font-size:15px}
+.calwho .cwr{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:8px;border:1px solid var(--line);font-size:14px}
+.calwho .cwn{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.calwho .cwd{white-space:nowrap;color:var(--muted)}
+.calwho .cwr.bad{background:#E5484D;border-color:#E5484D;color:#fff}
+.calwho .cwr.bad .cwd{color:#fff;font-weight:600}
+.calwho .cwr.bad>:first-child{box-shadow:0 0 0 2px #fff}
 .cal h2{margin:0 0 10px;text-align:center;font:600 18px/1.2 var(--font-display)}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .calhd{text-align:center;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:4px 0}
@@ -641,7 +650,16 @@ button.ck-b:hover{background:var(--surface-2)}
 .dvt th{background:var(--surface-2);position:sticky;top:0;font-weight:600}
 .dvt .dvname{text-align:left;min-width:170px;max-width:260px}
 .dvt .dvch{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dvt .dvorg input{width:170px}
+.dvt .dvtag{text-align:left;vertical-align:middle;min-width:240px;max-width:400px}
+.dvt .dvnpc{border-left:2px solid var(--fg)}
+.dvtgs{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.dvtg{border:1px solid;border-radius:999px;padding:2px 10px;cursor:pointer;font-size:13px;line-height:1.3}
+.dvtg.org,.dvfc.dvorgc{background:color-mix(in srgb,#C47A12 16%,var(--surface));border-color:#C47A12;color:#8A5200}
+.dvtg.npc,.dvfc.dvnpcc{background:color-mix(in srgb,#7A52C7 16%,var(--surface));border-color:#7A52C7;color:#5A36A6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dvtg.org{color:#F0B45A}:root:not([data-theme="light"]) .dvtg.npc{color:#B79BF0}}
+:root[data-theme="dark"] .dvtg.org{color:#F0B45A}:root[data-theme="dark"] .dvtg.npc{color:#B79BF0}
+.dvtgi{border:1px dashed var(--line);border-radius:999px;padding:2px 8px;font-size:13px;background:var(--surface);color:var(--fg);min-width:40px;width:90px}
+.dvtgi.org,.dvtgi.npc{border-style:solid}
 .dvt tr.sel td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .dvq{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:20px;height:20px;padding:0;margin-left:6px;cursor:pointer;font-size:12px;line-height:1;color:var(--muted);vertical-align:middle}
 .dvq svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
@@ -716,9 +734,14 @@ button.ck-b:hover{background:var(--surface-2)}
 @media (max-width:900px){.btrowh{display:none!important}}
 #battleBody{max-width:none!important;margin:0!important}
 #battleBody .lcard{margin-left:0!important;margin-right:0!important}
-.btpage{display:grid;grid-template-columns:minmax(0,340px) minmax(300px,640px) minmax(0,340px);gap:12px;justify-content:start;align-items:start}
+.btpage{display:grid;grid-template-columns:minmax(0,400px) minmax(300px,640px) minmax(0,400px);gap:12px;justify-content:start;align-items:start}
 .btbox{max-width:none!important}.btbox h4{margin:0 0 6px}
-.btbox .btcourt{margin:4px 0;font-size:14px;line-height:1.5}
+.btbox .btcourt{margin:6px 0 8px;font-size:14px;line-height:1.4}
+.btbox .bthead{display:flex;align-items:flex-start;gap:6px}
+.btbox .bthead .dvq{flex:none;margin:0;width:24px;height:24px;font-size:13px}
+.btbox .bttx{min-width:0;padding-top:2px;font-size:13px}
+.btbox .btpl{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 30px}
+.btbox .btpl .btp{margin:0}
 .btbox .btp{display:inline-block;margin:0 2px;padding:0 7px;border-radius:6px;color:#fff;font-size:13px;font-weight:600}
 .btbox .btp.g{background:#1B8F4B}.btbox .btp.r{background:#D6363B}.btbox .btp.n{background:#7A828E}
 .btmut{color:var(--muted)}
@@ -737,6 +760,7 @@ button.ck-b:hover{background:var(--surface-2)}
   <span class="pill" id="me" hidden></span>
   <span class="counter" id="counter"></span>
   <span class="spacer"></span>
+  <button class="btn" type="button" id="freeColor" hidden>Освободить цвет</button>
   <button class="btn" type="button" id="resetColors" title="Освободить все занятые цвета. Данные игры не затрагиваются.">Сбросить цвета</button>
   <button class="btn" type="button" id="modeBtn" data-act="mode"></button>
 </div>
@@ -785,10 +809,13 @@ button.ck-b:hover{background:var(--surface-2)}
 </section>
 
 <section id="tab-calendar" hidden>
-  <div class="calwrap cal">
-    <h2 id="calTitle"></h2>
-    <div class="calgrid" id="calGrid"></div>
-    <p class="callegend" id="calLegend"></p>
+  <div class="calpage">
+    <aside class="calwho" id="calWho"></aside>
+    <div class="calwrap cal">
+      <h2 id="calTitle"></h2>
+      <div class="calgrid" id="calGrid"></div>
+      <p class="callegend" id="calLegend"></p>
+    </div>
   </div>
 </section>
 
@@ -1106,6 +1133,10 @@ function renderBoard(){
     sets.set(p.id,new Set(cs.map(([r,c])=>(p.at.r+r)+','+(p.at.c+c))));
     firsts.set(p.id,(p.at.r+cs[0][0])+','+(p.at.c+cs[0][1]));
   }
+  /* ширина колонки имён подстраивается под самое длинное имя персонажа (до 280px, дальше имя переносится на вторую строку) */
+  try{const cv=document.createElement('canvas').getContext('2d'); cv.font='600 14px '+getComputedStyle(document.body).fontFamily;
+    const mx=state.chars.reduce((a,c)=>Math.max(a,cv.measureText(c.name||'').width),0);
+    document.documentElement.style.setProperty('--label',Math.min(280,Math.max(184,Math.ceil(mx)+112))+'px');}catch(e){}
   state.chars.forEach((ch,i)=>{
     const row=el('div','row'+(canTE(ch)&&!master?' own':'')); row.dataset.i=i; row.dataset.id=ch.id;
     const who=el('div','who'); who.dataset.i=i;
@@ -1239,6 +1270,7 @@ function renderTop(){
   $('#playerbar').hidden=(me.role!=='player');
   $('#playerbar [data-act="add-mine"]').innerHTML=ICON.plus+'Добавить моего персонажа';
   document.body.classList.toggle('admin',master);
+  {const fb=$('#freeColor'); fb.hidden=!me.role; if(!fb._t) fb.textContent=master?'Освободить цвет…':'Освободить цвет'; fb.title=master?'Освободить занятый цвет игрока':'Отказаться от своего цвета и выбрать другой';}
   modeBtn.hidden=!me.role;
   modeBtn.innerHTML=master?'Выйти из режима мастера':ICON.lock+'Режим мастера';
   adminBar.querySelector('[data-act="add-char"]').innerHTML=ICON.plus+'Персонаж';
@@ -1412,6 +1444,25 @@ function tryReset(btn){
     resetLast=Date.now();
     try{localStorage.setItem('pb-reset-at',String(resetLast));}catch(e){}
     resetColors();
+  });
+}
+/* игрок освобождает свой цвет и сразу выбирает другой; мастер может освободить любой занятый цвет (если игрок ещё в игре, его страница сама вернёт цвет) */
+function freeMyColor(){
+  if(me.role!=='player'||!db) return;
+  const k=me.color, id=me.id; R('colors/'+k).onDisconnect().cancel();
+  me.role=null; me.color=null; selected=null; editMode=false; render();
+  R('colors/'+k).transaction(cur=>(cur===id?null:undefined)); R('presence/'+id).remove();
+  toast('Цвет освобождён. Выберите другой.'); entryModal();
+}
+function freeColorsModal(){
+  if(!isMaster()) return;
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Освободить цвет</h3><p class="note">Занятые цвета. Данные игры не затрагиваются. Если игрок сейчас на сайте, его страница вернёт цвет сама.</p>';
+    const busy=PCOLORS.filter(c=>colorsTaken[c.k]);
+    if(!busy.length) m.appendChild(elt('p','note','Занятых цветов нет.'));
+    busy.forEach(c=>{const r=el('div','dvfld'); r.appendChild(elt('span','',c.n+(mainData[c.k]&&mainData[c.k].nick?' ('+mainData[c.k].nick+')':'')));
+      r.appendChild(lbtn('Освободить','',b=>arm(b,()=>{R('colors/'+c.k).remove(); R('presence/'+colorsTaken[c.k]).remove(); toast(c.n+' освобождён'); close();},'Освободить '+c.n+'?'))); m.appendChild(r);});
+    const row=el('div','dvbtns'); row.appendChild(lbtn('Закрыть','',close)); m.appendChild(row);
   });
 }
 function reclaimColor(){
@@ -3607,13 +3658,19 @@ function itemCard(x){
 const DV_CITIES=['Мордо','Либаон','Город 3','Город 4','Город 5'];
 let dvory={list:[],cities:DV_CITIES.slice()};
 const dvUi={cOff:{},f:[],open:{}};
+/* теги двора: org/{ключ}=название, npc/{ключ}=имя НПС (старая строка org превращается в один тег) */
+function dvTags(v){
+  if(typeof v==='string') return v.trim()?[{k:'old',n:v.trim().slice(0,60)}]:[];
+  if(!v||typeof v!=='object') return [];
+  return Object.entries(v).filter(([k,x])=>typeof x==='string'&&x.trim()).map(([k,x])=>({k,n:x.trim().slice(0,60)})).sort((a,b)=>a.k<b.k?-1:1);
+}
 function parseDvory(m){
   const D=(m&&m.dvory&&typeof m.dvory==='object')?m.dvory:{}, C=(m&&m.dvcfg&&m.dvcfg.cities)||{};
   const cities=DV_CITIES.map((d,i)=>{const v=C[i+1]; return (typeof v==='string'&&v.trim())?v.slice(0,30):d;});
   const list=Object.entries(D).map(([id,v])=>{v=v||{};
     const c={},p={}; for(let i=1;i<=5;i++){const x=v.c&&v.c[i]; if(x===1||x===2) c[i]=x;}
     Object.entries(v.p||{}).forEach(([k,x])=>{if(x===1||x===2||x===3) p[k]=x;});
-    const t=numOrNull(v.t); return {id,t:(t>=1&&t<=5)?t|0:0,n:String(v.n||'').slice(0,80),h:String(v.h||'').slice(0,600),org:String(v.org||'').slice(0,200),c,p,ts:numOrNull(v.ts)||0};
+    const t=numOrNull(v.t); return {id,t:(t>=1&&t<=5)?t|0:0,n:String(v.n||'').slice(0,80),h:String(v.h||'').slice(0,600),org:dvTags(v.org),npc:dvTags(v.npc),c,p,ts:numOrNull(v.ts)||0};
   }).sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
   return {list,cities};
 }
@@ -3687,6 +3744,35 @@ function dvCardModal(d){
     const row=el('div','dvbtns'); row.appendChild(lbtn('Закрыть','',close)); row.appendChild(lbtn('Редактировать','',()=>{close(); dvEditModal(d);})); m.appendChild(row);
   });
 }
+/* ячейка с тегами: Enter или запятая создаёт тег, поле остаётся для новых; клик по тегу — изменить (пустое имя удаляет) */
+function dvTagCell(d,f){
+  const td=el('td','dvtag dv'+f), box=el('div','dvtgs'); td.appendChild(box);
+  const path='board/main/dvory/'+d.id+'/'+f+'/';
+  const draw=()=>{
+    box.textContent='';
+    d[f].forEach(t=>{
+      const c=el('button','dvtg '+f); c.type='button'; c.textContent=t.n; c.title='Нажмите, чтобы изменить';
+      c.addEventListener('click',()=>{
+        const e=el('input'); e.type='text'; e.maxLength=60; e.value=t.n; e.className='dvtgi '+f; e.style.width=Math.max(60,t.n.length*9)+'px'; box.replaceChild(e,c); e.focus(); e.select();
+        let done=false; const fin=save=>{ if(done) return; done=true; const v=e.value.trim();
+          if(save&&v!==t.n){ if(v){t.n=v; dvSetRaw(path+t.k,v);} else {d[f]=d[f].filter(x=>x!==t); dvSetRaw(path+t.k,null);} }
+          draw(); };
+        e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault(); fin(true);} else if(ev.key==='Escape'){fin(false);}});
+        e.addEventListener('blur',()=>fin(true));
+      });
+      box.appendChild(c);
+    });
+    const inp=el('input'); inp.type='text'; inp.maxLength=60; inp.className='dvtgi new'; inp.placeholder=d[f].length?'+':(f==='org'?'Организация':'НПС'); inp.setAttribute('aria-label',f==='org'?'Новая организация':'Новый НПС');
+    const add=()=>{ const v=inp.value.replace(/,/g,' ').trim(); inp.value=''; if(!v) return;
+      if(d[f].some(x=>x.n.toLowerCase()===v.toLowerCase())) return;
+      const k=db?R(path).push().key:('l'+Date.now()); d[f].push({k,n:v}); dvSetRaw(path+k,v); draw(); box.querySelector('input.new').focus(); };
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===','){e.preventDefault(); add();} else if(e.key==='Backspace'&&!inp.value&&d[f].length){const t=d[f].pop(); dvSetRaw(path+t.k,null); draw(); box.querySelector('input.new').focus();}});
+    inp.addEventListener('blur',add);
+    box.appendChild(inp);
+  };
+  draw(); return td;
+}
+function dvSetRaw(path,val){ if(!db||!isMaster()) return; R(path).set(val===null?null:val); }
 function dvCell(d,kind,key,chars,first){
   const td=el('td','dvtd'+(first?' dvfirstch':'')); const b=el('button','dvc'); b.type='button';
   const cur=kind==='c'?(d.c[key]||0):(d.p[key]||0), max=kind==='c'?2:3;
@@ -3698,7 +3784,7 @@ function dvCell(d,kind,key,chars,first){
 function dvShown(){
   const cs=[1,2,3,4,5].filter(i=>!dvUi.cOff[i]), allC=cs.length===5, F=dvUi.f;
   return dvory.list.filter(d=>{
-    if(F.length&&!F.some(x=>x.k==='c'?x.id===d.id:d.t===x.v)) return false;
+    if(F.length&&!F.some(x=>x.k==='c'?x.id===d.id:x.k==='t'?d.t===x.v:(x.k==='o'?d.org:d.npc).some(t=>t.n.toLowerCase()===x.v.toLowerCase()))) return false;
     if(!allC&&!cs.some(i=>d.c[i])) return false;
     return true;
   });
@@ -3719,7 +3805,7 @@ function dvFilterBar(){
   const refresh=()=>{
     chips.textContent='';
     dvUi.f.forEach((x,i)=>{const c=el('span','dvfc'); const d=x.k==='c'?dvory.list.find(y=>y.id===x.id):null;
-      c.appendChild(document.createTextNode(x.k==='c'?(d?(d.t?DV_ROM[d.t]+' ':'')+d.n:'?'):'Тир '+DV_ROM[x.v]));
+      c.appendChild(document.createTextNode(x.k==='c'?(d?(d.t?DV_ROM[d.t]+' ':'')+d.n:'?'):x.k==='t'?'Тир '+DV_ROM[x.v]:(x.k==='o'?'Орг: ':'НПС: ')+x.v)); if(x.k==='o'||x.k==='n') c.classList.add('dv'+(x.k==='o'?'org':'npc')+'c');
       const r=el('button','dvfx'); r.type='button'; r.textContent='×'; r.title='Убрать'; r.addEventListener('click',()=>{dvUi.f.splice(i,1); refresh(); dvRows();}); c.appendChild(r); chips.appendChild(c);});
     inp.disabled=full(); inp.placeholder=full()?'Максимум '+DV_MAXF+' фильтров':(dvUi.f.length?'Ещё двор или тир…':'Двор или тир (1–5, I–V)…');
     if(dvUi.f.length){const cl=el('button','dvfx dvfall'); cl.type='button'; cl.textContent='Сбросить'; cl.addEventListener('click',()=>{dvUi.f=[]; refresh(); dvRows();}); chips.appendChild(cl);}
@@ -3732,6 +3818,9 @@ function dvFilterBar(){
     const used=new Set(dvUi.f.filter(y=>y.k==='c').map(y=>y.id));
     const ok=dvory.list.filter(d=>!used.has(d.id)), pre=ok.filter(d=>d.n.toLowerCase().startsWith(s)), inc=ok.filter(d=>!d.n.toLowerCase().startsWith(s)&&d.n.toLowerCase().indexOf(s)>=0);
     pre.concat(inc).slice(0,8).forEach(d=>sug.push({k:'c',id:d.id,l:(d.t?DV_ROM[d.t]+' ':'')+d.n}));
+    /* теги организаций и НПС: поиск по подстроке */
+    [['o','org','Орг: '],['n','npc','НПС: ']].forEach(([kk,f,lb])=>{const seen=new Set(); dvory.list.forEach(d=>d[f].forEach(t=>{const lo=t.n.toLowerCase(); if(seen.has(lo)||lo.indexOf(s)<0||dvUi.f.some(y=>y.k===kk&&y.v.toLowerCase()===lo)) return; seen.add(lo); sug.push({k:kk,v:t.n,l:lb+t.n});}));});
+    sug.splice(12);
     if(!sug.length){box.appendChild(elt('div','dvsi none','Ничего не найдено')); box.hidden=false; return;}
     sug.forEach(x=>{const it=el('div','dvsi'); it.textContent=x.l; it.addEventListener('mousedown',e=>{e.preventDefault(); add(x);}); box.appendChild(it);});
     box.hidden=false;
@@ -3747,6 +3836,24 @@ function renderDvorySafe(){
   renderDvory();
 }
 let dvPending=false;
+/* генератор дворов: случайный двор / X разных дворов. Случайность: число NIST + случайные байты браузера; если NIST недоступен, только байты браузера. Фильтры (двор/тир и города) сбрасываются, остаются выбранные дворы */
+let dvGenBusy=false;
+async function dvRandom(k){
+  if(!isMaster()||dvGenBusy) return;
+  const n=dvory.list.length; if(!n){toast('Справочник дворов пуст');return;}
+  k=Math.floor(k); if(!(k>=1)){toast('Введите число дворов, 1 или больше');return;}
+  if(k>n){toast('Дворов всего '+n+'. Введите число не больше.');return;}
+  dvGenBusy=true; renderDvory(); let local=false;
+  try{
+    let ov; try{ ov=(await genPulse(6000)).ov; }catch(e){ local=true; ov=Array.from(crypto.getRandomValues(new Uint8Array(64)),x=>x.toString(16).padStart(2,'0')).join(''); }
+    const int=genStream(ov,Array.from(crypto.getRandomValues(new Uint32Array(2))).join('-'));
+    const a=dvory.list.map(d=>d.id), out=[];
+    for(let i=0;i<k;i++){const j=await int(a.length); out.push(a.splice(j,1)[0]);}
+    dvUi.f=out.map(id=>({k:'c',id})); dvUi.cOff={};
+    toast((k===1?'Выпал двор: '+dvory.list.find(d=>d.id===out[0]).n:'Выбрано дворов: '+k)+(local?' (NIST недоступен, использован генератор браузера)':''));
+  }catch(e){ toast('Не удалось сгенерировать, попробуйте ещё раз'); }
+  dvGenBusy=false; renderDvory();
+}
 function renderDvory(){
   dvPending=false;
   const root=document.getElementById('dvoryBody'); if(!root) return; root.textContent='';
@@ -3755,6 +3862,11 @@ function renderDvory(){
   const bar=el('div','dvbar');
   bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Список названий…','',dvListModal));bar.appendChild(lbtn('Города…','',dvCitiesModal));
   root.appendChild(bar);
+  {const g=el('div','dvbar'); const b1=lbtn('Случайный двор','',()=>dvRandom(1)); b1.disabled=dvGenBusy; g.appendChild(b1);
+   const num=el('input'); num.type='number'; num.min=1; num.max=Math.max(1,dvory.list.length); num.placeholder='Х'; num.style.width='64px'; num.dataset.keep='1'; num.setAttribute('aria-label','Сколько дворов'); g.appendChild(num);
+   const b2=lbtn('Х дворов','',()=>dvRandom(parseInt(num.value,10))); b2.disabled=dvGenBusy; g.appendChild(b2);
+   num.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); dvRandom(parseInt(num.value,10));}});
+   root.appendChild(g);}
   {const box=el('div','dvgrp'), hd=el('div','dvbar'); hd.appendChild(elt('b','','Города'));
    hd.appendChild(lbtn('Выбрать все','',()=>{dvUi.cOff={}; renderDvory();})); hd.appendChild(lbtn('Снять все','',()=>{[1,2,3,4,5].forEach(i=>{dvUi.cOff[i]=true;}); renderDvory();})); box.appendChild(hd);
    const row=el('div','dvbar'); dvory.cities.forEach((n,i)=>{const b=el('button','dvchip'+(dvUi.cOff[i+1]?'':' on')); b.type='button'; b.textContent=n; b.addEventListener('click',()=>{if(dvUi.cOff[i+1]) delete dvUi.cOff[i+1]; else dvUi.cOff[i+1]=true; renderDvory();}); row.appendChild(b);});
@@ -3765,7 +3877,7 @@ function renderDvory(){
   const chars=dvChars(), th=el('thead'), hr=el('tr');
   const addTh=(txt,cls,title,color)=>{const t=el('th',cls||''); t.textContent=txt; if(title) t.title=title; if(color){t.style.borderBottom='4px solid '+colorOf(color);} hr.appendChild(t);};
   addTh('№','dvnum'); addTh('','dvact'); addTh('Двор','dvname'); dvory.cities.forEach((n,i)=>{if(!dvUi.cOff[i+1]) addTh(n,'dvcol');});
-  chars.forEach((c,ci)=>addTh(c.name,'dvcol dvch'+(ci===0?' dvfirstch':''),nickOf(c.color),c.color)); addTh('Организация','dvorg');
+  chars.forEach((c,ci)=>addTh(c.name,'dvcol dvch'+(ci===0?' dvfirstch':''),nickOf(c.color),c.color)); addTh('Организация','dvorg'); addTh('НПС','dvnpc');
   th.appendChild(hr); tb.appendChild(th); const tbody=el('tbody'); tbody.id='dvTbody'; tb.appendChild(tbody);
   dvRows();
 }
@@ -3782,7 +3894,7 @@ function dvRows(){
     tr.appendChild(ac); tr.appendChild(nm);
     for(let i=1;i<=5;i++) if(!dvUi.cOff[i]) tr.appendChild(dvCell(d,'c',i));
     chars.forEach((c,ci)=>tr.appendChild(dvCell(d,'p',c.key,null,ci===0)));
-    const o=el('td','dvorg'); const inp=el('input'); inp.type='text'; inp.maxLength=200; inp.value=d.org; inp.addEventListener('change',()=>dvSet(d.id,'org',inp.value.trim())); o.appendChild(inp); tr.appendChild(o);
+    tr.appendChild(dvTagCell(d,'org')); tr.appendChild(dvTagCell(d,'npc'));
     tbody.appendChild(tr);
   });
   dvInfo();
@@ -3890,14 +4002,12 @@ function btCourtBox(title,list,chars){
   const box=el('div','lcard btbox'); box.appendChild(elt('h4','',title));
   const shown=list.slice().sort((a,b)=>b.k-a.k);
   shown.forEach(x=>{
-    const row=el('div','btcourt');
-    row.appendChild(elt('b','',x.n)); if(x.t) row.appendChild(elt('span','btt',' '+DV_ROM[x.t])); row.appendChild(elt('span','bts',' · '+btStatus(x.k)+(x.k>1?' ×'+x.k:'')));
+    const row=el('div','btcourt'), hd=el('div','bthead');
     const dd=dvory.list.find(d=>d.id===x.id);
-    if(dd){
-      const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(dd)); row.appendChild(document.createTextNode(' ')); row.appendChild(bk);
-      const ed=el('button','dvq dved'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>dvEditModal(dd)); row.appendChild(ed);
-    }
-    (chars||[]).filter(c=>(x.p||{})[c.key]>0).forEach(c=>{const v=x.p[c.key]; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; row.appendChild(document.createTextNode(' ')); row.appendChild(s);});
+    if(dd){const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(dd)); hd.appendChild(bk);}
+    const tx=el('span','bttx'); tx.appendChild(elt('b','',x.n)); if(x.t) tx.appendChild(elt('span','btt',' '+DV_ROM[x.t])); tx.appendChild(elt('span','bts',' · '+btStatus(x.k)+(x.k>1?' ×'+x.k:''))); hd.appendChild(tx); row.appendChild(hd);
+    const pl=(chars||[]).filter(c=>(x.p||{})[c.key]>0);
+    if(pl.length){const pr=el('div','btpl'); pl.forEach(c=>{const v=x.p[c.key]; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; pr.appendChild(s);}); row.appendChild(pr);}
     box.appendChild(row);
   });
   return box;
@@ -5116,8 +5226,24 @@ function calClick(d){
     R(base+'/p/'+me.color).set(v.p[me.color]?null:1);
   }
 }
+/* список игроков слева от календаря: до какого числа игрок расставил кружки; если сегодня позже его самой дальней отметки (или отметок нет), строка красная */
+function renderCalWho(){
+  const box=$('#calWho'); if(!box) return; box.textContent='';
+  box.appendChild(elt('h3','','Расписание игроков'));
+  const todayK=dkey(new Date()); let n=0;
+  PCOLORS.forEach(pc=>{
+    const nick=(mainData[pc.k]&&mainData[pc.k].nick)||''; if(!nick) return; n++;
+    let last=''; Object.keys(calData).forEach(d=>{if(calData[d].p&&calData[d].p[pc.k]&&d>last) last=d;});
+    const bad=!last||last<todayK, r=el('div','cwr'+(bad?' bad':''));
+    r.appendChild(dotEl(pc.k)); r.appendChild(elt('span','cwn',nick));
+    const dt=last?new Date(last+'T00:00:00'):null;
+    r.appendChild(elt('span','cwd',last?'до '+dt.getDate()+' '+MONTHS_G[dt.getMonth()]:'не расставил'));
+    r.title=bad?'Расписание не расставлено':'Расставил до '+last; box.appendChild(r);
+  });
+  if(!n) box.appendChild(elt('p','note','Игроков пока нет.'));
+}
 function renderCal(){
-  const grid=$('#calGrid'); if(!grid) return;
+  const grid=$('#calGrid'); if(!grid) return; renderCalWho();
   hideTip(); grid.innerHTML='';
   const st=calStart(), todayK=dkey(new Date());
   const days=[]; for(let i=0;i<CAL_WEEKS*7;i++){const d=new Date(st);d.setDate(st.getDate()+i);days.push(d);}
@@ -5179,6 +5305,7 @@ function setTab(t,fromHash){
   schedulePresence(true);
 }
 $('#resetColors').addEventListener('click',e=>tryReset(e.currentTarget));
+$('#freeColor').addEventListener('click',e=>{ if(isMaster()) freeColorsModal(); else arm(e.currentTarget,freeMyColor,'Освободить цвет?'); });
 $('#cStart').addEventListener('click',startCycle);
 $('#cEnd').addEventListener('click',e=>arm(e.currentTarget,endCycle));
 $('#cCancel').addEventListener('click',e=>arm(e.currentTarget,cancelCycle));
