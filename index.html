@@ -302,6 +302,18 @@ button.ck-b:hover{background:var(--surface-2)}
 .ck-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ck-b.no{opacity:.55}
 .mbar{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.cycbadge{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font:600 16px/1 var(--font-display);letter-spacing:-.01em}
+.cycbadge.ed{cursor:pointer}.cycbadge.ed:hover{border-color:var(--accent)}
+.cycbadge input{width:64px;height:26px;font:inherit;font-size:15px}
+.shopcard{max-width:760px}
+.shophd{display:flex;align-items:center;gap:12px;margin-bottom:8px}.shophd h3{margin:0}.shopcyc{flex:1;color:var(--muted);font-size:14px}
+.shoprow{display:flex;align-items:center;gap:12px;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.shoprow .shopn{flex:1;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.shoprow a.shopn{color:var(--accent);text-decoration:none}.shoprow a.shopn:hover{text-decoration:underline}
+.shopst{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.shopst.o{color:#1B8F4B;border-color:#1B8F4B}.shopst.c{color:#D6363B;border-color:#D6363B}
+.shoprow.closed .shopn{opacity:.6}
+.shopact{display:flex;gap:6px;align-items:center}
 .remind{margin-top:22px;display:grid;gap:12px;max-width:760px}
 .rem{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);padding:12px 16px}
 .rem h2{font:600 14px var(--font-display);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -742,6 +754,11 @@ button.ck-b:hover{background:var(--surface-2)}
 .btbox .bttx{min-width:0;padding-top:2px;font-size:13px}
 .btbox .btpl{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 30px}
 .btbox .btpl .btp{margin:0}
+.btplbox{margin-bottom:12px}
+.btpline{font-size:14px;font-weight:600;line-height:1.5;margin:2px 0}
+.btpline.g{color:#1B8F4B}.btpline.r{color:#D6363B}.btpline.n{color:var(--muted)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btpline.g{color:#4CC37F}:root:not([data-theme="light"]) .btpline.r{color:#FF6B6F}}
+:root[data-theme="dark"] .btpline.g{color:#4CC37F}:root[data-theme="dark"] .btpline.r{color:#FF6B6F}
 .btbox .btp{display:inline-block;margin:0 2px;padding:0 7px;border-radius:6px;color:#fff;font-size:13px;font-weight:600}
 .btbox .btp.g{background:#1B8F4B}.btbox .btp.r{background:#D6363B}.btbox .btp.n{background:#7A828E}
 .btmut{color:var(--muted)}
@@ -777,6 +794,7 @@ button.ck-b:hover{background:var(--surface-2)}
   <button class="tab" type="button" role="tab" data-tab="items" hidden>Предметы</button>
   <button class="tab" type="button" role="tab" data-tab="wiki">Вики</button>
   <button class="tab" type="button" role="tab" data-tab="create">Создать персонажа</button>
+  <button class="tab" type="button" role="tab" data-tab="shop">Шоп и Контакты</button>
 </nav>
 
 <section id="tab-main" hidden>
@@ -790,6 +808,7 @@ button.ck-b:hover{background:var(--surface-2)}
   </div>
   <div class="mbar" id="mbar" hidden>
     <button class="btn" type="button" id="editBtn"></button>
+    <span class="cycbadge" id="cycBadge" title="Текущий цикл"></span>
   </div>
   <div class="mwrap fit"><table class="mt" id="mt"></table></div>
   <section class="lenses" id="lenses">
@@ -877,6 +896,10 @@ button.ck-b:hover{background:var(--surface-2)}
     </article>
     <nav class="wnav" id="wikiNav2" aria-label="Полезное"></nav>
   </div>
+</section>
+
+<section id="tab-shop" hidden>
+  <div id="shopBody"></div>
 </section>
 
 <section id="tab-create" hidden>
@@ -975,7 +998,7 @@ let state={chars:[],blocks:{},projects:[]};   // доска (общая для �
 let presence={};                              // курсоры
 let colorsTaken={};                           // занятые цвета
 let loaded=false, online=false, pending=false, selected=null;
-const TABS=['main','calendar','tetris','req','loot','fridge','dvory','battle','items','wiki','create'];
+const TABS=['main','calendar','tetris','req','loot','fridge','dvory','battle','items','wiki','create','shop'];
 let tab='main';                               // вкладка: 'main', 'calendar' или 'tetris'
 const TIERS=5;
 const cellMap=new Map();
@@ -1260,6 +1283,7 @@ function renderProjList(){
 function renderTop(){
   if(typeof itemsBadge==='function') itemsBadge();
   if(typeof dvTabVis==='function') dvTabVis();
+  if(typeof cycBadgeDraw==='function') cycBadgeDraw();
   const placed=state.projects.filter(p=>p.at).length;
   counterEl.textContent='В доске '+placed+' из '+state.projects.length;
   counterEl.hidden=(tab!=='tetris');
@@ -1319,6 +1343,7 @@ function render(){
   else if(tab==='battle') renderBattleSafe();
   else if(tab==='req') renderReqSafe();
   else if(tab==='create') renderTrainSafe();
+  else if(tab==='shop') renderShopSafe();
   else if(tab==='wiki') renderWiki();
   else renderMainSafe();
   renderTop();
@@ -2125,7 +2150,8 @@ function parseMain(val){
 }
 function parseCycle(m){
   const L=m&&m.cycleLast&&Array.isArray(m.cycleLast.prev)?m.cycleLast:null;
-  return{open:!!(m&&m.cycle&&m.cycle.open),checks:(m&&m.checks&&typeof m.checks==='object')?m.checks:{},last:L};
+  const cn=numOrNull(m&&m.cyclen);
+  return{open:!!(m&&m.cycle&&m.cycle.open),checks:(m&&m.checks&&typeof m.checks==='object')?m.checks:{},last:L,n:(cn!==null&&cn>=0)?Math.floor(cn):1};
 }
 const IMG_RE=/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/;
 let mainData=parseMain(null), cyc=parseCycle(null);
@@ -2480,6 +2506,17 @@ function renderRemind(){
   }
   box.appendChild(s2);
 }
+/* номер текущего цикла: растёт сам при «Завершение цикла» (откат при «Вернуть завершённый цикл»); мастер может поправить вручную */
+function cycBadgeDraw(){
+  const b=document.getElementById('cycBadge'); if(!b||b.querySelector('input')) return;
+  const master=isMaster(); b.textContent='Цикл '+cyc.n; b.classList.toggle('ed',master); b.title=master?'Нажмите, чтобы изменить номер цикла вручную':'Текущий цикл';
+}
+function cycBadgeEdit(){
+  const b=document.getElementById('cycBadge'); if(!isMaster()||!db||!b||b.querySelector('input')) return;
+  b.textContent='Цикл '; const i=el('input'); i.type='number'; i.min=0; i.max=9999; i.value=cyc.n; b.appendChild(i); i.focus(); i.select();
+  let done=false; const fin=sv=>{if(done) return; done=true; const v=parseInt(i.value,10); if(sv&&v>=0&&v<=9999&&v!==cyc.n){cyc.n=v; R('board/main/cyclen').set(v);} b.textContent=''; cycBadgeDraw(); if(tab==='shop') renderShop();};
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); fin(true);} else if(e.key==='Escape') fin(false);}); i.addEventListener('blur',()=>fin(true));
+}
 function cancelCycle(){
   if(!isMaster()||!db||!cyc.open) return;
   R('board/main').update({'cycle/open':null,'checks':null});
@@ -2488,6 +2525,7 @@ function cancelCycle(){
 function undoEndCycle(){
   if(!isMaster()||!db||cyc.open||!cyc.last) return;
   const u={'cycle/open':true,'checks':cyc.last.checks||null,'cycleLast':null};
+  if(numOrNull(cyc.last.n)!==null) u['cyclen']=cyc.last.n;
   cyc.last.prev.forEach(x=>{u[x.k]=x.v;});
   R('board/main').update(u);
   toast('Цикл возвращён: мощь восстановлена');
@@ -2517,7 +2555,8 @@ function endCycle(){
       });
     });
   });
-  u['cycleLast']={ts:Date.now(),prev:prev,checks:cyc.checks&&Object.keys(cyc.checks).length?cyc.checks:null};
+  u['cyclen']=cyc.n+1;
+  u['cycleLast']={ts:Date.now(),n:cyc.n,prev:prev,checks:cyc.checks&&Object.keys(cyc.checks).length?cyc.checks:null};
   R('board/main').update(u);
   toast('Цикл завершён. Мощь списана у историй: '+sN);
 }
@@ -3657,7 +3696,7 @@ function itemCard(x){
 /* ---------- справочник дворов (только мастер): dvory/{id}={n,h,org,c:{1..5:1красный|2зелёный},p:{цвет_персонаж:1серый|2красный|3зелёный}}, dvcfg/cities/{1..5} ---------- */
 const DV_CITIES=['Мордо','Либаон','Город 3','Город 4','Город 5'];
 let dvory={list:[],cities:DV_CITIES.slice()};
-const dvUi={cOff:{},f:[],open:{}};
+const dvUi={cOff:{},f:[],open:{},q:''};
 /* теги двора: org/{ключ}=название, npc/{ключ}=имя НПС (старая строка org превращается в один тег) */
 function dvTags(v){
   if(typeof v==='string') return v.trim()?[{k:'old',n:v.trim().slice(0,60)}]:[];
@@ -3778,7 +3817,8 @@ function dvCell(d,kind,key,chars,first){
   const cur=kind==='c'?(d.c[key]||0):(d.p[key]||0), max=kind==='c'?2:3;
   b.dataset.v=String(cur); b.dataset.k=kind; b.textContent='';
   b.title=kind==='c'?['пусто','красный','зелёный'][cur]:['пусто','серый','красный','зелёный'][cur];
-  b.addEventListener('click',()=>dvSet(d.id,kind+'/'+key,(cur+1)>max?0:cur+1));
+  /* города: пусто → зелёный → красный → пусто (в базе 2 = зелёный, 1 = красный); игроки: пусто → серый → красный → зелёный */
+  b.addEventListener('click',()=>dvSet(d.id,kind+'/'+key,kind==='c'?(cur===0?2:cur===2?1:0):((cur+1)>max?0:cur+1)));
   td.appendChild(b); return td;
 }
 function dvShown(){
@@ -3786,6 +3826,9 @@ function dvShown(){
   return dvory.list.filter(d=>{
     if(F.length&&!F.some(x=>x.k==='c'?x.id===d.id:x.k==='t'?d.t===x.v:(x.k==='o'?d.org:d.npc).some(t=>t.n.toLowerCase()===x.v.toLowerCase()))) return false;
     if(!allC&&!cs.some(i=>d.c[i])) return false;
+    /* живой поиск: пока вводите текст, таблица сразу показывает дворы, у которых название, организация или НПС содержат его */
+    const q=(dvUi.q||'').trim().toLowerCase();
+    if(q){const tq=dvTierParse(q); if(!(d.n.toLowerCase().indexOf(q)>=0||d.org.some(t=>t.n.toLowerCase().indexOf(q)>=0)||d.npc.some(t=>t.n.toLowerCase().indexOf(q)>=0)||(tq&&d.t===tq))) return false;}
     return true;
   });
 }
@@ -3808,11 +3851,11 @@ function dvFilterBar(){
       c.appendChild(document.createTextNode(x.k==='c'?(d?(d.t?DV_ROM[d.t]+' ':'')+d.n:'?'):x.k==='t'?'Тир '+DV_ROM[x.v]:(x.k==='o'?'Орг: ':'НПС: ')+x.v)); if(x.k==='o'||x.k==='n') c.classList.add('dv'+(x.k==='o'?'org':'npc')+'c');
       const r=el('button','dvfx'); r.type='button'; r.textContent='×'; r.title='Убрать'; r.addEventListener('click',()=>{dvUi.f.splice(i,1); refresh(); dvRows();}); c.appendChild(r); chips.appendChild(c);});
     inp.disabled=full(); inp.placeholder=full()?'Максимум '+DV_MAXF+' фильтров':(dvUi.f.length?'Ещё двор или тир…':'Двор или тир (1–5, I–V)…');
-    if(dvUi.f.length){const cl=el('button','dvfx dvfall'); cl.type='button'; cl.textContent='Сбросить'; cl.addEventListener('click',()=>{dvUi.f=[]; refresh(); dvRows();}); chips.appendChild(cl);}
+    if(dvUi.f.length){const cl=el('button','dvfx dvfall'); cl.type='button'; cl.textContent='Сбросить'; cl.addEventListener('click',()=>{dvUi.f=[]; dvUi.q=''; inp.value=''; refresh(); dvRows();}); chips.appendChild(cl);}
   };
-  const add=x=>{if(full()) return; if(!dvUi.f.some(y=>y.k===x.k&&(x.k==='c'?y.id===x.id:y.v===x.v))) dvUi.f.push(x); inp.value=''; box.hidden=true; refresh(); dvRows(); inp.focus();};
+  const add=x=>{if(full()) return; if(!dvUi.f.some(y=>y.k===x.k&&(x.k==='c'?y.id===x.id:y.v===x.v))) dvUi.f.push(x); inp.value=''; dvUi.q=''; box.hidden=true; refresh(); dvRows(); inp.focus();};
   const calc=()=>{
-    const s=inp.value.trim().toLowerCase(); sug=[]; box.textContent='';
+    const s=inp.value.trim().toLowerCase(); sug=[]; box.textContent=''; dvUi.q=inp.value; dvRows();
     if(!s){box.hidden=true; return;}
     const t=dvTierParse(s); if(t&&!dvUi.f.some(y=>y.k==='t'&&y.v===t)) sug.push({k:'t',v:t,l:'Тир '+DV_ROM[t]});
     const used=new Set(dvUi.f.filter(y=>y.k==='c').map(y=>y.id));
@@ -3828,7 +3871,7 @@ function dvFilterBar(){
   inp.addEventListener('input',calc);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); if(sug[0]) add(sug[0]);} else if(e.key==='Escape'){box.hidden=true;} else if(e.key==='Backspace'&&!inp.value&&dvUi.f.length){dvUi.f.pop(); refresh(); dvRows();}});
   inp.addEventListener('blur',()=>{setTimeout(()=>{box.hidden=true;},120);});
-  refresh(); return wrap;
+  inp.value=dvUi.q||''; refresh(); return wrap;
 }
 function renderDvorySafe(){
   const a=document.activeElement;
@@ -3902,7 +3945,7 @@ function dvRows(){
 function dvInfo(){
   const i=document.getElementById('dvInfo'); if(!i) return;
   const n=dvShown().length;
-  i.textContent='Показано '+n+' из '+dvory.list.length+'. Клик по кружку меняет состояние: города пусто → красный → зелёный; персонажи пусто → серый → красный → зелёный.';
+  i.textContent='Показано '+n+' из '+dvory.list.length+'. Клик по кружку меняет состояние: города пусто → зелёный → красный → пусто; персонажи пусто → серый → красный → зелёный.';
 }
 /* ---------- «Подготовить бой» (только мастер): board/main/battle = JSON-строка ---------- */
 let battle=null, btBusy=false, btPending=false;
@@ -3997,6 +4040,17 @@ function btFinish(){
   b.done=1; u.battle=JSON.stringify(b); btName='';
   R('board/main').update(u); toast(n?(opened?'Лут убитых мобов открыт игрокам: ':'Лут убитых мобов добавлен в таблицу лута: ')+n:'Бой закончен. Убитых мобов нет, лут не перенесён.');
 }
+/* блок «Игроки»: «Персонаж – Двор, тир, статус ×N», цвет по состоянию двора у игрока (зелёный/красный/серый); сначала самые сильные дворы; без двора имя не пишется */
+function btPlayersBox(title,list,chars){
+  const rows=[]; (list||[]).forEach(x=>(chars||[]).forEach(c=>{const v=(x.p||{})[c.key]; if(v>0) rows.push({c,x,v});}));
+  if(!rows.length) return null;
+  rows.sort((a,b)=>b.x.k-a.x.k||(b.x.t||0)-(a.x.t||0)||(b.v-a.v)||(a.c.name<b.c.name?-1:1));
+  const box=el('div','lcard btbox btplbox'); box.appendChild(elt('h4','',title));
+  rows.forEach(r=>{const ln=el('div','btpline '+(r.v===3?'g':r.v===2?'r':'n'));
+    ln.textContent=r.c.name+' – '+r.x.n+(r.x.t?', '+DV_ROM[r.x.t]:'')+', '+btStatus(r.x.k)+(r.x.k>1?' ×'+r.x.k:'');
+    ln.title=nickOf(r.c.color)+': '+['','серый','красный','зелёный'][r.v]; box.appendChild(ln);});
+  return box;
+}
 function btCourtBox(title,list,chars){
   if(!list||!list.length) return null;
   const box=el('div','lcard btbox'); box.appendChild(elt('h4','',title));
@@ -4067,6 +4121,8 @@ function renderBattle(){
   /* бой, подготовленный старой версией, хранил дворы по мобам: складываем их в общий список на бой */
   const sumC=k=>{const o={}; b.mobs.forEach(m=>(m[k]||[]).forEach(x=>{if(o[x.id]) o[x.id].k+=x.k; else o[x.id]=Object.assign({},x);})); return Object.values(o);};
   const bl=btCourtBox('Союзники игроков',b.al||sumC('al'),b.chars), br=btCourtBox('Союзники врагов',b.en||sumC('en'),b.chars);
+  const pl=btPlayersBox('Игроки',b.al||sumC('al'),b.chars), pr=btPlayersBox('Игроки',b.en||sumC('en'),b.chars);
+  if(pl) cL.appendChild(pl); if(pr) cR.appendChild(pr);
   if(bl) cL.appendChild(bl); if(br) cR.appendChild(br);
   page.appendChild(cL); page.appendChild(cC); page.appendChild(cR); root.appendChild(page);
 }
@@ -5282,6 +5338,67 @@ function calCleanup(){
   Object.keys(calData).forEach(d=>{if(d<lim) R('board/main/cal/'+d).remove();});
 }
 
+/* ---------- «Шоп и Контакты»: board/main/shops/{id}={n,u,ts,used} (used = номер цикла, на котором шоп использован; снова открыт на цикле used+4) ---------- */
+let shops=[];
+const SHOP_GAP=4;
+function parseShops(m){
+  const D=(m&&m.shops&&typeof m.shops==='object')?m.shops:{};
+  return Object.entries(D).filter(([k,v])=>v&&typeof v==='object').map(([id,v])=>{const u=numOrNull(v.used);
+    return {id,n:String(v.n||'').slice(0,80),u:String(v.u||'').slice(0,500),ts:numOrNull(v.ts)||0,used:(u!==null&&u>=0)?Math.floor(u):null};})
+    .sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
+}
+const shopClosed=s=>s.used!==null&&cyc.n<s.used+SHOP_GAP;
+function shopUrl(u){u=String(u||'').trim(); if(!u) return ''; if(!/^[a-z][a-z0-9+.-]*:/i.test(u)) u='https://'+u; return /^https?:\/\//i.test(u)?u:'';}
+let shopPending=false;
+function renderShopSafe(){
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#tab-shop')&&a.tagName==='INPUT'){shopPending=true;return;}
+  renderShop();
+}
+function renderShop(){
+  shopPending=false;
+  const root=document.getElementById('shopBody'); if(!root) return; root.textContent='';
+  const master=isMaster(), card=el('div','lcard shopcard');
+  const hd=el('div','shophd'); hd.appendChild(elt('h3','','Шопы')); hd.appendChild(elt('span','shopcyc','Сейчас цикл '+cyc.n));
+  if(master) hd.appendChild(lbtn('+ Шоп','primary',()=>shopModal(null)));
+  card.appendChild(hd);
+  if(!shops.length) card.appendChild(elt('p','note',master?'Шопов пока нет. Нажмите «+ Шоп».':'Мастер ещё не добавил шопы.'));
+  const L=shops.slice().sort((a,b)=>(shopClosed(a)?1:0)-(shopClosed(b)?1:0)||a.ts-b.ts);
+  L.forEach(s=>{
+    const closed=shopClosed(s), row=el('div','shoprow'+(closed?' closed':''));
+    const url=shopUrl(s.u), nm=url?el('a','shopn'):el('span','shopn'); nm.textContent=s.n||'Без названия';
+    if(url){nm.href=url; nm.target='_blank'; nm.rel='noopener noreferrer';}
+    row.appendChild(nm);
+    row.appendChild(elt('span','shopst'+(closed?' c':' o'),closed?'Закрыт, откроется на цикле '+(s.used+SHOP_GAP):'Доступен'));
+    if(master){
+      const act=el('span','shopact');
+      if(closed) act.appendChild(lbtn('Открыть','',()=>{R('board/main/shops/'+s.id+'/used').set(null);}));
+      else act.appendChild(lbtn('Использован','',()=>{R('board/main/shops/'+s.id+'/used').set(cyc.n); toast('«'+s.n+'» использован на цикле '+cyc.n+', откроется на цикле '+(cyc.n+SHOP_GAP));}));
+      const ed=el('button','dvq'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>shopModal(s)); act.appendChild(ed);
+      row.appendChild(act);
+    }
+    card.appendChild(row);
+  });
+  card.appendChild(elt('p','note','Шоп закрывается, когда мастер отметил «Использован»: на цикле X он закрыт и снова откроется на цикле X+'+SHOP_GAP+'. Пока мастер не отметил, шоп открыт.'));
+  root.appendChild(card);
+}
+function shopModal(s){
+  if(!isMaster()||!db) return;
+  openModal((m,close)=>{
+    m.innerHTML='<h3>'+(s?'Шоп':'Новый шоп')+'</h3>';
+    const n=el('input'); n.type='text'; n.maxLength=80; n.value=s?s.n:''; n.placeholder='Название'; n.style.cssText='width:100%;margin:6px 0';
+    const u=el('input'); u.type='text'; u.maxLength=500; u.value=s?s.u:''; u.placeholder='Ссылка (https://…)'; u.style.cssText='width:100%;margin:6px 0';
+    m.appendChild(elt('div','note','1. Название')); m.appendChild(n); m.appendChild(elt('div','note','2. Ссылка')); m.appendChild(u);
+    const row=el('div','dvbtns');
+    row.appendChild(lbtn(s?'Сохранить':'Добавить','primary',()=>{const nm=n.value.trim(); if(!nm){toast('Нужно название');n.focus();return;}
+      const lk=u.value.trim(); if(lk&&!shopUrl(lk)){toast('Ссылка должна начинаться с http:// или https://');return;}
+      if(s) R('board/main/shops/'+s.id).update({n:nm,u:lk||null}); else {const id=R('board/main/shops').push().key; R('board/main/shops/'+id).set({n:nm,u:lk||null,ts:Date.now()});}
+      close();}));
+    if(s) row.appendChild(lbtn('Удалить','',b=>arm(b,()=>{R('board/main/shops/'+s.id).remove(); close(); toast('Шоп удалён');},'Удалить шоп «'+s.n+'»?')));
+    row.appendChild(lbtn('Отмена','',close)); m.appendChild(row); setTimeout(()=>n.focus(),30);
+  });
+}
+
 /* ---------- вкладки ---------- */
 function setTab(t,fromHash){
   tab=TABS.includes(t)?t:'main';
@@ -5295,6 +5412,7 @@ function setTab(t,fromHash){
   $('#tab-wiki').hidden=(tab!=='wiki');
   $('#tab-req').hidden=(tab!=='req');
   $('#tab-create').hidden=(tab!=='create');
+  $('#tab-shop').hidden=(tab!=='shop');
   $('#tab-tetris').hidden=(tab!=='tetris');
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
   me.vis=(tab==='tetris');
@@ -5307,6 +5425,7 @@ function setTab(t,fromHash){
 $('#resetColors').addEventListener('click',e=>tryReset(e.currentTarget));
 $('#freeColor').addEventListener('click',e=>{ if(isMaster()) freeColorsModal(); else arm(e.currentTarget,freeMyColor,'Освободить цвет?'); });
 $('#cStart').addEventListener('click',startCycle);
+$('#cycBadge').addEventListener('click',cycBadgeEdit);
 $('#cEnd').addEventListener('click',e=>arm(e.currentTarget,endCycle));
 $('#cCancel').addEventListener('click',e=>arm(e.currentTarget,cancelCycle));
 $('#cUndo').addEventListener('click',e=>arm(e.currentTarget,undoEndCycle,'Вернуть мощь историй к значениям до завершения цикла и снова открыть цикл? Изменения мощи после завершения будут потеряны.'));
@@ -5482,9 +5601,9 @@ function start(){
       if(tab==='tetris') requestRender(); else renderTop();
     }
     if(sm!==sigM){
-      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); dvory=parseDvory(raw.main); battle=parseBattle(raw.main); lotHist=parseLotHist(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick();
+      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); dvory=parseDvory(raw.main); shops=parseShops(raw.main); battle=parseBattle(raw.main); lotHist=parseLotHist(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick(); cycBadgeDraw();
       renderCursors();
-      if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='items') renderItems(); else if(tab==='dvory') renderDvorySafe(); else if(tab==='battle') renderBattleSafe(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
+      if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='items') renderItems(); else if(tab==='dvory') renderDvorySafe(); else if(tab==='battle') renderBattleSafe(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe(); else if(tab==='shop') renderShopSafe();
       renderTop();
     }
   },()=>showBanner('Нет доступа к базе. Проверьте правила в Realtime Database.'));
