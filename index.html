@@ -752,7 +752,12 @@ a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:u
 .btgrid .btcap{margin-bottom:2px}
 .btgrid .btcourt{margin:2px 0;padding-left:0;border-left:0;font-size:14px;line-height:1.35}
 .btgrid .btside{margin:0}.btgrid .btl{margin:1px 0}
-.btt{font-weight:700}.bts{color:var(--fg)}
+.btt{font-weight:700}.bts{color:var(--fg);font-weight:700}
+.bts.bts1{color:var(--fg)}.bts.bts2{color:#2F6FED}.bts.bts3{color:#D6363B}.bts.bts4{color:#8A3FD1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bts.bts2{color:#7FA8FF}:root:not([data-theme="light"]) .bts.bts3{color:#FF6B6F}:root:not([data-theme="light"]) .bts.bts4{color:#C79BFF}}
+:root[data-theme="dark"] .bts.bts2{color:#7FA8FF}:root[data-theme="dark"] .bts.bts3{color:#FF6B6F}:root[data-theme="dark"] .bts.bts4{color:#C79BFF}
+.btup{cursor:help;border-bottom:1px dotted currentColor}.btup:focus{outline:2px solid var(--accent);outline-offset:1px;border-radius:3px}
+.btpop{position:fixed;z-index:3600;max-width:320px;background:var(--surface);color:var(--fg);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;box-shadow:var(--shadow)}
 .btgrid .btbtn2{margin:4px 0}.btgrid .btmn{font-size:15px}
 #battleBody .lcard{margin-bottom:6px}
 .btgrid .btcol.btnone{border:0!important;background:transparent!important;padding:0!important;min-height:0!important}
@@ -3979,6 +3984,25 @@ const BT_ST=['','наблюдатель','брамфатура','эколапс'
 const BT_ADV=['Рельеф и высота','Погода, стихии, освещение, время суток','Интерактивные объекты','Препятствия и зоны на карте','Фаза и таймеры','Ресурсы и логистика','Нейтральные существа','Влияние и противодействие дворов','Социальные ставки в бою','Адаптивные враги'];
 const BT_UP=[['Destruction','боевые возможности, стиль боя, оружейная группа, заклинания'],['Elation','работа с инвентарем, получение комфорта, драйвы'],['Abundance','ремесла, шоп, производство, бизнес'],['Nihility','выносливость и восстановление, навыки, защита'],['Preservation','развитие базы, слоты базы, черты'],['Erudition','дворы и взаимодействие, запрос доков, разведка'],['Hunt','территория, генерация подходящих событий, НПСы и взаимоотношения'],['Harmony','командная работа, дружба, контакт с фракциями'],['Propagation','бафы, саммоны, чужими руками, размножение, другие персы'],['Rememberance','характеристики и статблок, изменение истории, зерна и истории']];
 const btStatus=n=>BT_ST[Math.min(4,n)];
+/* название усиления с описанием: при наведении показывается облачко, по клику оно закрепляется (закрыть: клик в другом месте или Esc) */
+let btPop=null, btPopPin=false, btPopSrc=null;
+function btPopHide(){ if(btPop){btPop.remove(); btPop=null;} btPopPin=false; btPopSrc=null; }
+function btPopShow(anchor,text,pin){
+  if(btPop&&btPopSrc===anchor){ if(pin){btPopPin=!btPopPin; if(!btPopPin) btPopHide();} return; }
+  btPopHide(); const d=el('div','btpop'); d.textContent=text; document.body.appendChild(d); btPop=d; btPopSrc=anchor; btPopPin=!!pin;
+  const r=anchor.getBoundingClientRect(), w=d.offsetWidth; d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px'; d.style.top=(r.bottom+6)+'px';
+  if(d.getBoundingClientRect().bottom>innerHeight-8) d.style.top=Math.max(8,r.top-d.offsetHeight-6)+'px';
+}
+function btUpSpan(i){
+  const s=el('span','btup'); s.textContent=BT_UP[i][0]; s.tabIndex=0; const tx=BT_UP[i][0]+' — '+BT_UP[i][1];
+  s.addEventListener('mouseenter',()=>{ if(!btPopPin) btPopShow(s,tx,false); }); s.addEventListener('mouseleave',()=>{ if(!btPopPin) btPopHide(); });
+  s.addEventListener('click',e=>{e.stopPropagation(); if(btPop&&btPopSrc===s&&!btPopPin){btPopPin=true;} else btPopShow(s,tx,true);});
+  s.addEventListener('focus',()=>{ if(!btPopPin) btPopShow(s,tx,false); }); s.addEventListener('blur',()=>{ if(!btPopPin&&btPopSrc===s) btPopHide(); });
+  return s;
+}
+function btUpsInto(node,list){ list.forEach((i,k)=>{ if(k) node.appendChild(document.createTextNode(', ')); node.appendChild(btUpSpan(i)); }); }
+document.addEventListener('click',e=>{ if(btPop&&!(e.target.closest&&e.target.closest('.btup,.btpop'))) btPopHide(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') btPopHide(); });
 const btAdv=n=>n>=6?3:n>=4?2:n>=3?1:0;
 function parseBattle(m){try{const s=m&&m.battle; if(typeof s!=='string'||!s) return null; const b=JSON.parse(s); return (b&&Array.isArray(b.mobs))?b:null;}catch(e){return null;}}
 function btSave(b){return R('board/main/battle').set(b?JSON.stringify(b):null);}
@@ -4082,7 +4106,7 @@ function btCourtBox(title,list,chars){
     const row=el('div','btcourt'), hd=el('div','bthead');
     const dd=dvory.list.find(d=>d.id===x.id);
     if(dd){const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(dd)); hd.appendChild(bk);}
-    const tx=el('span','bttx'); tx.appendChild(elt('b','',x.n)); if(x.t) tx.appendChild(elt('span','btt',' '+DV_ROM[x.t])); tx.appendChild(elt('span','bts',' · '+btStatus(x.k)+(x.k>1?' ×'+x.k:''))); hd.appendChild(tx); row.appendChild(hd);
+    const tx=el('span','bttx'); tx.appendChild(elt('b','',x.n)); if(x.t) tx.appendChild(elt('span','btt',' '+DV_ROM[x.t])); tx.appendChild(document.createTextNode(' · ')); tx.appendChild(elt('span','bts bts'+Math.min(4,x.k),btStatus(x.k))); if(x.k>1) tx.appendChild(document.createTextNode(' ×'+x.k)); hd.appendChild(tx); row.appendChild(hd);
     const pl=(chars||[]).filter(c=>(x.p||{})[c.key]>0);
     if(pl.length){const pr=el('div','btpl'); pl.forEach(c=>{const v=x.p[c.key]; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; pr.appendChild(s);}); row.appendChild(pr);}
     box.appendChild(row);
@@ -4125,12 +4149,11 @@ function renderBattle(){
   else if(b.adv) card.appendChild(elt('p','btl','2. Преимущества у '+(b.who==='pl'?'Игроков':'Мобов')+': ×'+b.adv+'.'));
   const st=b.mobs.filter(m=>m.adv>0);
   const p3=el('p','btl'); p3.appendChild(document.createTextNode('3. Усиленные мобы: '+(st.length?'':'Нет'))); card.appendChild(p3);
-  st.forEach(m=>{const d=elt('div','btl','Моб номер '+m.i+', ЦР '+m.cr+', '+((m.ups||[]).length?m.ups.map(i=>BT_UP[i][0]).join(', '):'усилений: ×'+m.adv)); d.title=(m.ups||[]).map(i=>BT_UP[i][0]+' — '+BT_UP[i][1]).join('\n'); card.appendChild(d);});
+  st.forEach(m=>{const d=el('div','btl'); d.appendChild(document.createTextNode('Моб номер '+m.i+', ЦР '+m.cr+', ')); if((m.ups||[]).length) btUpsInto(d,m.ups); else d.appendChild(document.createTextNode('усилений: ×'+m.adv)); card.appendChild(d);});
   cC.appendChild(card);
   b.mobs.forEach(m=>{
     const mc=el('div','lcard btmobc'+(m.st?' '+m.st:'')), h=el('div','btmh2');
-    const up=(m.ups||[]).map(i=>BT_UP[i][0]);
-    const tx=el('div','btmt'); tx.appendChild(elt('b','','Моб номер '+m.i+', ЦР '+m.cr+(up.length?', '+up.join(', '):''))); tx.title=(m.ups||[]).map(i=>BT_UP[i][0]+' — '+BT_UP[i][1]).join('\n'); h.appendChild(tx);
+    const tx=el('div','btmt'), tb=el('b'); tb.appendChild(document.createTextNode('Моб номер '+m.i+', ЦР '+m.cr)); if((m.ups||[]).length){tb.appendChild(document.createTextNode(', ')); btUpsInto(tb,m.ups);} tx.appendChild(tb); h.appendChild(tx);
     const bs=el('div','btbtn3'); bs.appendChild(lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k'))); bs.appendChild(lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'))); h.appendChild(bs); mc.appendChild(h);
     const det=el('details','btloot'); det.appendChild(elt('summary','','Лут и мутации (скрыто)'));
     det.appendChild(elt('div','btl btlt','Мутации: −'+m.neg+' / +'+m.pos+' = '+btStr(m.net)+(m.adv?'. Усилений: ×'+m.adv:'')+'. ИЛВЛ предметов суммарно '+m.lv+'.'));
