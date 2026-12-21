@@ -627,6 +627,36 @@ button.ck-b:hover{background:var(--surface-2)}
 .tr-abf{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
 .tr-abf>.tr-in{width:100%}
 .tr-abl{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap}
+
+.dvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.dvbar input[type=search]{min-width:160px}
+.dvbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dvfld{display:flex;gap:8px;align-items:center;margin:6px 0}.dvfld input{flex:1}
+.dvchip{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px}
+.dvchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.dvlab{font-size:13px;display:inline-flex;align-items:center;gap:4px}
+.dvwrap{overflow-x:auto;max-width:100%}
+.dvt{border-collapse:collapse;font-size:13px}
+.dvt th,.dvt td{border:1px solid var(--line);padding:3px 6px;text-align:center}
+.dvt th{background:var(--surface-2);position:sticky;top:0;font-weight:600}
+.dvt .dvname{text-align:left;min-width:170px;max-width:260px}
+.dvt .dvch{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dvt .dvorg input{width:170px}
+.dvt tr.sel td{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.dvq{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:20px;height:20px;padding:0;margin-left:6px;cursor:pointer;font-size:12px;line-height:1;color:var(--muted);vertical-align:middle}
+.dvq svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+.dvh{margin-top:4px;padding:4px 6px;font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:6px;white-space:pre-wrap}
+.dvc{width:22px;height:22px;border-radius:50%;border:1px dashed var(--line);background:transparent;cursor:pointer;padding:0;font-size:12px;line-height:1;color:transparent}
+.dvc[data-k="c"][data-v="1"],.dvc[data-k="p"][data-v="2"]{background:#E5484D;border:1px solid #E5484D;color:#E5484D}
+.dvc[data-k="c"][data-v="2"],.dvc[data-k="p"][data-v="3"]{background:#22A559;border:1px solid #22A559;color:#22A559}
+.dvc[data-k="p"][data-v="1"]{background:#9aa0a6;border:1px solid #9aa0a6;color:#9aa0a6}
+
+.btside{margin:6px 0 10px}.btside h4{margin:4px 0}
+.btcourt{margin:4px 0 6px;padding-left:8px;border-left:3px solid var(--line)}
+.btmob{border-top:1px solid var(--line);padding:6px 0}
+.btmob.k{opacity:.6}.btmob.e{opacity:.6;background:var(--surface-2)}
+.btmh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.btbtn{margin-left:auto;display:inline-flex;gap:6px}
+.btloot summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:4px}
 </style>
 </head>
 <body>
@@ -648,6 +678,8 @@ button.ck-b:hover{background:var(--surface-2)}
   <button class="tab" type="button" role="tab" data-tab="req">Заявки</button>
   <button class="tab" type="button" role="tab" data-tab="loot">Лут</button>
   <button class="tab" type="button" role="tab" data-tab="fridge">Холодильник</button>
+  <button class="tab" type="button" role="tab" data-tab="dvory" hidden>Дворы</button>
+  <button class="tab" type="button" role="tab" data-tab="battle" hidden>Бой</button>
   <button class="tab" type="button" role="tab" data-tab="items" hidden>Предметы</button>
   <button class="tab" type="button" role="tab" data-tab="wiki">Вики</button>
   <button class="tab" type="button" role="tab" data-tab="create">Создать персонажа</button>
@@ -701,6 +733,14 @@ button.ck-b:hover{background:var(--surface-2)}
       <li>ПОЛУЧИТЕ ЛУТ!</li>
     </ol>
   </aside>
+</section>
+
+<section id="tab-dvory" hidden>
+  <div id="dvoryBody"></div>
+</section>
+
+<section id="tab-battle" hidden>
+  <div id="battleBody"></div>
 </section>
 
 <section id="tab-items" hidden>
@@ -838,7 +878,7 @@ let state={chars:[],blocks:{},projects:[]};   // доска (общая для �
 let presence={};                              // курсоры
 let colorsTaken={};                           // занятые цвета
 let loaded=false, online=false, pending=false, selected=null;
-const TABS=['main','calendar','tetris','req','loot','fridge','items','wiki','create'];
+const TABS=['main','calendar','tetris','req','loot','fridge','dvory','battle','items','wiki','create'];
 let tab='main';                               // вкладка: 'main', 'calendar' или 'tetris'
 const TIERS=5;
 const cellMap=new Map();
@@ -1118,6 +1158,7 @@ function renderProjList(){
 
 function renderTop(){
   if(typeof itemsBadge==='function') itemsBadge();
+  if(typeof dvTabVis==='function') dvTabVis();
   const placed=state.projects.filter(p=>p.at).length;
   counterEl.textContent='В доске '+placed+' из '+state.projects.length;
   counterEl.hidden=(tab!=='tetris');
@@ -1172,6 +1213,8 @@ function render(){
   else if(tab==='loot') renderLootSafe();
   else if(tab==='fridge') renderFridgeSafe();
   else if(tab==='items') renderItems();
+  else if(tab==='dvory') renderDvorySafe();
+  else if(tab==='battle') renderBattleSafe();
   else if(tab==='req') renderReqSafe();
   else if(tab==='create') renderTrainSafe();
   else if(tab==='wiki') renderWiki();
@@ -3490,6 +3533,249 @@ function itemCard(x){
   a.appendChild(lbtn('Удалить','',b=>arm(b,()=>itemDel(x))));
   c.appendChild(a); return c;
 }
+/* ---------- справочник дворов (только мастер): dvory/{id}={n,h,org,c:{1..5:1красный|2зелёный},p:{цвет_персонаж:1серый|2красный|3зелёный}}, dvcfg/cities/{1..5} ---------- */
+const DV_CITIES=['Мордо','Либаон','Город 3','Город 4','Город 5'];
+let dvory={list:[],cities:DV_CITIES.slice()};
+const dvUi={cities:{},sel:{},onlySel:false,q:'',open:{}};
+function parseDvory(m){
+  const D=(m&&m.dvory&&typeof m.dvory==='object')?m.dvory:{}, C=(m&&m.dvcfg&&m.dvcfg.cities)||{};
+  const cities=DV_CITIES.map((d,i)=>{const v=C[i+1]; return (typeof v==='string'&&v.trim())?v.slice(0,30):d;});
+  const list=Object.entries(D).map(([id,v])=>{v=v||{};
+    const c={},p={}; for(let i=1;i<=5;i++){const x=v.c&&v.c[i]; if(x===1||x===2) c[i]=x;}
+    Object.entries(v.p||{}).forEach(([k,x])=>{if(x===1||x===2||x===3) p[k]=x;});
+    return {id,n:String(v.n||'').slice(0,80),h:String(v.h||'').slice(0,600),org:String(v.org||'').slice(0,200),c,p,ts:numOrNull(v.ts)||0};
+  }).sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
+  return {list,cities};
+}
+function dvTabVis(){['dvory','battle'].forEach(t=>{const b=document.querySelector('.tab[data-tab="'+t+'"]'); if(b) b.hidden=!isMaster();});}
+function dvChars(){
+  const out=[];
+  PCOLORS.forEach(pc=>{const d=mainData[pc.k]; if(!d) return;
+    d.chars.forEach(ch=>{ if(!ch.ch) return; out.push({key:pc.k+'_'+(ch.id||'m'),name:ch.ch,color:pc.k}); });});
+  return out;
+}
+function dvSet(id,path,val){ if(!db||!isMaster()) return; R('board/main/dvory/'+id+'/'+path).set(val===0||val===''?null:val); }
+function dvAdd(names){
+  if(!db||!isMaster()) return; const u={}; let t=Date.now(), n=0;
+  names.forEach(nm=>{nm=nm.trim().slice(0,80); if(!nm) return; const id=R('board/main/dvory').push().key; u['dvory/'+id]={n:nm,ts:t+n}; n++;});
+  if(n) R('board/main').update(u); toast(n?'Добавлено дворов: '+n:'Нечего добавлять');
+}
+function dvAddModal(){
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Добавить дворы</h3><p class="note">По одному названию в строке. Можно вставить сразу весь список.</p>';
+    const ta=el('textarea'); ta.rows=10; ta.style.cssText='width:100%;margin-top:8px'; m.appendChild(ta);
+    const row=el('div','dvbtns'); row.appendChild(lbtn('Добавить','primary',()=>{dvAdd(ta.value.split('\n')); close();})); row.appendChild(lbtn('Отмена','',close)); m.appendChild(row);
+    setTimeout(()=>ta.focus(),30);
+  });
+}
+function dvCitiesModal(){
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Названия городов</h3>'; const ins=[];
+    dvory.cities.forEach((n,i)=>{const r=el('div','dvfld'); const inp=el('input'); inp.type='text'; inp.maxLength=30; inp.value=n; ins.push(inp); r.appendChild(elt('span','',(i+1)+'.')); r.appendChild(inp); m.appendChild(r);});
+    const row=el('div','dvbtns'); row.appendChild(lbtn('Сохранить','primary',()=>{const u={}; ins.forEach((inp,i)=>{u['dvcfg/cities/'+(i+1)]=inp.value.trim()||null;}); R('board/main').update(u); close();})); row.appendChild(lbtn('Отмена','',close)); m.appendChild(row);
+  });
+}
+function dvEditModal(d){
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Двор</h3>';
+    const n=el('input'); n.type='text'; n.maxLength=80; n.value=d.n; n.style.cssText='width:100%;margin:6px 0';
+    const h=el('textarea'); h.rows=5; h.maxLength=600; h.value=d.h; h.placeholder='Напоминание: что это за двор'; h.style.cssText='width:100%';
+    m.appendChild(elt('div','note','Название')); m.appendChild(n); m.appendChild(elt('div','note','Напоминание (кнопка «?»)')); m.appendChild(h);
+    const row=el('div','dvbtns');
+    row.appendChild(lbtn('Сохранить','primary',()=>{const nm=n.value.trim(); if(!nm){toast('Нужно название');return;} R('board/main/dvory/'+d.id).update({n:nm,h:h.value.trim()||null}); close();}));
+    row.appendChild(lbtn('Удалить','',b=>arm(b,()=>{R('board/main/dvory/'+d.id).remove(); close(); toast('Двор удалён');},'Удалить двор «'+d.n+'»?')));
+    row.appendChild(lbtn('Отмена','',close)); m.appendChild(row);
+  });
+}
+function dvCell(d,kind,key,chars){
+  const td=el('td','dvtd'); const b=el('button','dvc'); b.type='button';
+  const cur=kind==='c'?(d.c[key]||0):(d.p[key]||0), max=kind==='c'?2:3;
+  b.dataset.v=String(cur); b.dataset.k=kind; b.textContent=cur?'●':'';
+  b.title=kind==='c'?['пусто','красный','зелёный'][cur]:['пусто','серый','красный','зелёный'][cur];
+  b.addEventListener('click',()=>dvSet(d.id,kind+'/'+key,(cur+1)>max?0:cur+1));
+  td.appendChild(b); return td;
+}
+function dvShown(){
+  const q=dvUi.q.trim().toLowerCase(), cs=Object.keys(dvUi.cities).filter(k=>dvUi.cities[k]);
+  return dvory.list.filter(d=>{
+    if(q&&d.n.toLowerCase().indexOf(q)<0) return false;
+    if(dvUi.onlySel&&!dvUi.sel[d.id]) return false;
+    if(cs.length&&!cs.some(i=>d.c[i])) return false;
+    return true;
+  });
+}
+function renderDvorySafe(){
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#tab-dvory')&&a.tagName==='INPUT'&&a.dataset.keep!=='1'){dvPending=true;return;}
+  renderDvory();
+}
+let dvPending=false;
+function renderDvory(){
+  dvPending=false;
+  const root=document.getElementById('dvoryBody'); if(!root) return; root.textContent='';
+  dvTabVis();
+  if(!isMaster()){root.appendChild(elt('p','note','Вкладка только для мастера.')); return;}
+  const bar=el('div','dvbar');
+  bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Города…','',dvCitiesModal));
+  const q=el('input'); q.type='search'; q.placeholder='Поиск по названию'; q.value=dvUi.q; q.dataset.keep='1';
+  q.addEventListener('input',()=>{dvUi.q=q.value; dvRows();}); bar.appendChild(q);
+  root.appendChild(bar);
+  const fl=el('div','dvbar'); fl.appendChild(elt('span','note','Город:'));
+  dvory.cities.forEach((n,i)=>{const b=el('button','dvchip'+(dvUi.cities[i+1]?' on':'')); b.type='button'; b.textContent=n; b.addEventListener('click',()=>{dvUi.cities[i+1]=!dvUi.cities[i+1]; renderDvory();}); fl.appendChild(b);});
+  const lab=el('label','dvlab'); const cb=el('input'); cb.type='checkbox'; cb.checked=dvUi.onlySel; cb.dataset.keep='1'; cb.addEventListener('change',()=>{dvUi.onlySel=cb.checked; dvRows();}); lab.appendChild(cb); lab.appendChild(document.createTextNode(' только отмеченные'));
+  fl.appendChild(lab); fl.appendChild(lbtn('Снять отметки','',()=>{dvUi.sel={}; renderDvory();}));
+  root.appendChild(fl);
+  const info=el('p','note'); info.id='dvInfo'; root.appendChild(info);
+  const wrap=el('div','dvwrap'), tb=el('table','dvt'); wrap.appendChild(tb); root.appendChild(wrap);
+  const chars=dvChars(), th=el('thead'), hr=el('tr');
+  const addTh=(txt,cls,title,color)=>{const t=el('th',cls||''); t.textContent=txt; if(title) t.title=title; if(color){t.style.borderBottom='4px solid '+colorOf(color);} hr.appendChild(t);};
+  addTh('','dvsel'); addTh('Двор','dvname'); dvory.cities.forEach(n=>addTh(n,'dvcol'));
+  chars.forEach(c=>addTh(c.name,'dvcol dvch',nickOf(c.color),c.color)); addTh('Организация','dvorg');
+  th.appendChild(hr); tb.appendChild(th); const tbody=el('tbody'); tbody.id='dvTbody'; tb.appendChild(tbody);
+  dvRows();
+}
+function dvRows(){
+  const tbody=document.getElementById('dvTbody'); if(!tbody) return; tbody.textContent='';
+  const chars=dvChars(), L=dvShown();
+  L.forEach(d=>{
+    const tr=el('tr'); if(dvUi.sel[d.id]) tr.classList.add('sel');
+    const s=el('td','dvsel'); const cb=el('input'); cb.type='checkbox'; cb.checked=!!dvUi.sel[d.id]; cb.dataset.keep='1'; cb.addEventListener('change',()=>{dvUi.sel[d.id]=cb.checked; tr.classList.toggle('sel',cb.checked); if(dvUi.onlySel) dvRows(); else dvInfo();}); s.appendChild(cb); tr.appendChild(s);
+    const nm=el('td','dvname'); nm.appendChild(elt('span','dvn',d.n));
+    if(d.h){const q=el('button','dvq'); q.type='button'; q.textContent='?'; q.title='Напоминание'; q.addEventListener('click',()=>{dvUi.open[d.id]=!dvUi.open[d.id]; dvRows();}); nm.appendChild(q);}
+    const ed=el('button','dvq dved'); ed.type='button'; ed.innerHTML=ICON.edit; ed.title='Изменить'; ed.addEventListener('click',()=>dvEditModal(d)); nm.appendChild(ed);
+    if(d.h&&dvUi.open[d.id]) nm.appendChild(elt('div','dvh',d.h));
+    tr.appendChild(nm);
+    for(let i=1;i<=5;i++) tr.appendChild(dvCell(d,'c',i));
+    chars.forEach(c=>tr.appendChild(dvCell(d,'p',c.key)));
+    const o=el('td','dvorg'); const inp=el('input'); inp.type='text'; inp.maxLength=200; inp.value=d.org; inp.addEventListener('change',()=>dvSet(d.id,'org',inp.value.trim())); o.appendChild(inp); tr.appendChild(o);
+    tbody.appendChild(tr);
+  });
+  dvInfo();
+}
+function dvInfo(){
+  const i=document.getElementById('dvInfo'); if(!i) return;
+  const n=dvShown().length, sel=Object.keys(dvUi.sel).filter(k=>dvUi.sel[k]).length;
+  i.textContent='Показано '+n+' из '+dvory.list.length+(sel?'. Отмечено: '+sel:'')+'. Клик по кружку меняет состояние: города пусто → красный → зелёный; персонажи пусто → серый → красный → зелёный.';
+}
+/* ---------- «Подготовить бой» (только мастер): board/main/battle = JSON-строка ---------- */
+let battle=null, btBusy=false, btPending=false;
+const btRows=[{n:1,cr:1}];
+const BT_ST=['','наблюдатель','брамфатура','эколапс','пришествие'];
+const btStatus=n=>BT_ST[Math.min(4,n)];
+const btAdv=n=>n>=6?3:n>=4?2:n>=3?1:0;
+function parseBattle(m){try{const s=m&&m.battle; if(typeof s!=='string'||!s) return null; const b=JSON.parse(s); return (b&&Array.isArray(b.mobs))?b:null;}catch(e){return null;}}
+function btSave(b){return R('board/main/battle').set(b?JSON.stringify(b):null);}
+const btStr=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+async function btPrepare(){
+  if(!isMaster()||!db||btBusy) return;
+  const rows=btRows.map(r=>({n:Math.max(0,r.n|0),cr:Math.min(99,Math.max(0,r.cr|0))})).filter(r=>r.n>0);
+  if(!rows.length){toast('Добавьте хотя бы одного моба');return;}
+  if(!dvory.list.length){toast('Сначала заполните справочник дворов');return;}
+  btBusy=true; renderBattle(); let stage='nist';
+  try{
+    const cfg=genCur(), cf=await genHash(cfg), p=await genPulse(); stage='run';
+    let s=0; const ok=await new Promise((res,rej)=>R('board/main/genseq/'+p.pi).transaction(c=>{s=(c||0)+1; return s;},(e,c)=>e?rej(e):res(c)));
+    if(!ok) throw new Error('no seq');
+    const int=genStream(p.ov,s), mobs=[]; let num=0;
+    for(const r of rows) for(let q=0;q<r.n;q++){
+      num++; const items=[]; let neg=0,pos=0,lv=0;
+      for(let i=0;i<4;i++){
+        const x=await genRoll(int,cfg), m=await genMod(int);
+        const it={d:x.d,gr:x.full.slice(0,520),tp:x.tp,ml:r.cr,lv:r.cr+m.sum,mu:m.sum,mt:m.txt}; if(x.cursed) it.cs=1;
+        items.push(it); lv+=it.lv; if(m.sum<0) neg-=m.sum; else pos+=m.sum;
+      }
+      const net=pos-neg; mobs.push({i:num,cr:r.cr,st:'',neg,pos,net,adv:btAdv(net),lv,items});
+    }
+    const pick=async k=>{const o=[]; for(let i=0;i<k;i++) o.push(dvory.list[await int(dvory.list.length)].id); return o;};
+    const al=await pick(3), en=await pick(5);
+    const side=ids=>{const c={}; ids.forEach(id=>{c[id]=(c[id]||0)+1;}); return Object.entries(c).map(([id,n])=>{const d=dvory.list.find(x=>x.id===id)||{n:'?',p:{}};
+      return {id,n:d.n,k:n,p:Object.assign({},d.p)};});};
+    const tot=mobs.reduce((a,m)=>a+m.net,0), plan=mobs.reduce((a,m)=>a+4*m.cr,0), real=mobs.reduce((a,m)=>a+m.lv,0);
+    const side_adv=Math.abs(tot)>3?Math.floor(Math.abs(tot)/3):0;
+    const b={ts:Date.now(),pi:p.pi,s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',al:side(al),en:side(en),mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
+    const u={battle:JSON.stringify(b)};
+    u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n:mobs.length*4,cf,res:['Бой: мобов '+mobs.length+', союзники '+b.al.map(x=>x.n).join(', ')+'; враги '+b.en.map(x=>x.n).join(', ')]};
+    if(genConf) u['genconfs/'+cf]=JSON.stringify(cfg);
+    await R('board/main').update(u);
+    toast('Бой подготовлен. Число NIST №'+p.pi);
+  }catch(e){
+    toast(stage==='nist'?'Не удалось получить случайное число от NIST. Бой не создан, попробуйте ещё раз.':'Не удалось подготовить бой, попробуйте ещё раз.');
+  }
+  btBusy=false; renderBattle();
+}
+function btMark(i,st){
+  if(!battle||battle.done) return; const b=JSON.parse(JSON.stringify(battle)), m=b.mobs.find(x=>x.i===i); if(!m) return;
+  m.st=(m.st===st)?'':st; btSave(b);
+}
+function btFinish(){
+  if(!battle||battle.done||!db||!isMaster()) return;
+  const b=JSON.parse(JSON.stringify(battle)), u={}; let n=0;
+  b.mobs.filter(m=>m.st==='k').forEach(m=>m.items.forEach(it=>{
+    const k=R(LP+'/items').push().key, rec={n:'',tp:it.tp,gr:it.gr,ml:it.ml,lv:it.lv}; if(it.cs) rec.cs=true; if(it.mu) rec.mu=it.mu;
+    u['loot/items/'+k]=rec; n++;}));
+  b.done=1; u.battle=JSON.stringify(b);
+  R('board/main').update(u); toast(n?'Лут убитых мобов перенесён в таблицу лута: '+n:'Бой закончен. Убитых мобов нет, лут не перенесён.');
+}
+function btSideBlock(root,title,list,chars){
+  const box=el('div','btside'); box.appendChild(elt('h4','',title)); if(!list.length) box.appendChild(elt('p','note','нет'));
+  list.forEach(x=>{
+    const row=el('div','btcourt'); row.appendChild(elt('b','',x.n)); row.appendChild(document.createTextNode(' — '+btStatus(x.k)+(x.k>1?' (×'+x.k+')':'')));
+    const by={1:[],2:[],3:[]}; (chars||[]).forEach(c=>{const v=x.p[c.key]; if(v) by[v].push(c.name+' ('+nickOf(c.color)+')');});
+    const parts=[]; [[3,'зелёный'],[2,'красный'],[1,'серый']].forEach(([v,t])=>{if(by[v].length) parts.push(t+': '+by[v].join(', '));});
+    row.appendChild(elt('div','note',parts.length?'У игроков: '+parts.join('; '):'У игроков двора нет'));
+    box.appendChild(row);
+  });
+  root.appendChild(box);
+}
+function renderBattleSafe(){
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#tab-battle')&&a.tagName==='INPUT'){btPending=true;return;}
+  renderBattle();
+}
+function renderBattle(){
+  btPending=false;
+  const root=document.getElementById('battleBody'); if(!root) return; root.textContent=''; dvTabVis();
+  if(!isMaster()){root.appendChild(elt('p','note','Вкладка только для мастера.')); return;}
+  const b=battle;
+  if(!b||b.done){
+    if(b&&b.done) root.appendChild(elt('p','note','Предыдущий бой закончен. Можно подготовить новый.'));
+    const card=el('div','lcard'); card.appendChild(elt('h3','','Подготовить бой')); 
+    btRows.forEach((r,i)=>{
+      const row=el('div','dvfld'); const n=el('input'); n.type='number'; n.min=1; n.value=r.n; n.style.width='70px'; n.addEventListener('change',()=>{r.n=Math.max(0,parseInt(n.value,10)||0);});
+      const c=el('input'); c.type='number'; c.min=0; c.max=99; c.value=r.cr; c.style.width='70px'; c.addEventListener('change',()=>{r.cr=Math.max(0,parseInt(c.value,10)||0);});
+      row.appendChild(elt('span','','Мобов')); row.appendChild(n); row.appendChild(elt('span','','ЦР')); row.appendChild(c);
+      if(btRows.length>1) row.appendChild(lbtn('×','',()=>{btRows.splice(i,1); renderBattle();}));
+      card.appendChild(row);
+    });
+    const bb=el('div','dvbtns'); bb.appendChild(lbtn('+ Строка','',()=>{btRows.push({n:1,cr:1}); renderBattle();}));
+    const go=lbtn(btBusy?'Готовим…':'Подготовить бой','primary',()=>btPrepare()); go.disabled=btBusy; bb.appendChild(go); card.appendChild(bb);
+    card.appendChild(elt('p','note','У каждого моба 4 предмета. Лут генерируется сразу и скрыт. Дворы берутся из вкладки «Дворы»: 3 союзника и 5 врагов.'));
+    root.appendChild(card); return;
+  }
+  const card=el('div','lcard'); card.appendChild(elt('h3','','Отчёт'));
+  const diff=b.real-b.plan;
+  card.appendChild(elt('p','','1. Запланированный ИЛВЛ: '+b.plan+', реальный: '+b.real+' (разница '+btStr(diff)+'). '+(b.adv?'В бою имеет преимущества '+(b.who==='pl'?'сторона игроков':'сторона врагов')+': '+b.adv+' (итог мутаций '+btStr(b.tot)+').':'Преимуществ у сторон нет (итог мутаций '+btStr(b.tot)+').')));
+  const st=b.mobs.filter(m=>m.adv>0);
+  card.appendChild(elt('p','','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
+  st.forEach(m=>card.appendChild(elt('div','note','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → преимуществ: '+m.adv)));
+  card.appendChild(elt('p','','3. Дворы, наблюдающие за боем:'));
+  btSideBlock(card,'Союзники',b.al,b.chars); btSideBlock(card,'Враги',b.en,b.chars);
+  root.appendChild(card);
+  const mc=el('div','lcard'); mc.appendChild(elt('h3','','Мобы'));
+  b.mobs.forEach(m=>{
+    const row=el('div','btmob'+(m.st?' '+m.st:'')), h=el('div','btmh');
+    h.appendChild(elt('b','','№'+m.i+', ЦР '+m.cr)); h.appendChild(elt('span','note',' мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net)+(m.adv?', усилен ×'+m.adv:'')));
+    const bs=el('span','btbtn'); const bk=lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k')), be=lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'));
+    bs.appendChild(bk); bs.appendChild(be); h.appendChild(bs); row.appendChild(h);
+    const det=el('details','btloot'); det.appendChild(elt('summary','','Лут (скрыт, ИЛВЛ суммарно '+m.lv+')'));
+    m.items.forEach(it=>det.appendChild(elt('div','note','• '+it.gr+(it.cs?' ☠':'')+' | МЛВЛ '+it.ml+', d3: '+it.mt+' → ИЛВЛ '+it.lv)));
+    row.appendChild(det); mc.appendChild(row);
+  });
+  const fb=el('div','dvbtns');
+  fb.appendChild(lbtn('Закончить бой','primary',x=>arm(x,btFinish,'Лут убитых мобов ('+b.mobs.filter(m=>m.st==='k').length+') уйдёт в таблицу лута. Бой будет закрыт.')));
+  fb.appendChild(lbtn('Отменить бой','',x=>arm(x,()=>{btSave(null);},'Отменить бой? Лут не будет перенесён.')));
+  mc.appendChild(fb); root.appendChild(mc);
+}
 function renderItems(){
   const root=document.getElementById('itemsBody'); if(!root) return; root.textContent='';
   itemsBadge();
@@ -4694,6 +4980,8 @@ function setTab(t,fromHash){
   $('#tab-loot').hidden=(tab!=='loot');
   $('#tab-fridge').hidden=(tab!=='fridge');
   $('#tab-items').hidden=(tab!=='items');
+  $('#tab-dvory').hidden=(tab!=='dvory');
+  $('#tab-battle').hidden=(tab!=='battle');
   $('#tab-wiki').hidden=(tab!=='wiki');
   $('#tab-req').hidden=(tab!=='req');
   $('#tab-create').hidden=(tab!=='create');
@@ -4883,9 +5171,9 @@ function start(){
       if(tab==='tetris') requestRender(); else renderTop();
     }
     if(sm!==sigM){
-      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); lotHist=parseLotHist(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick();
+      sigM=sm; boardTitle=String((raw.main&&raw.main.title)||'').slice(0,60); applyTitle(); mainData=parseMain(raw.main); cyc=parseCycle(raw.main); calData=parseCal(raw.main); loot=parseLoot(raw.main); fridge=parseFridge(raw.main); myItems=parseItems(raw.main); dvory=parseDvory(raw.main); battle=parseBattle(raw.main); lotHist=parseLotHist(raw.main); genLog=parseGenLog(raw.main); genConf=parseGenConf(raw.main); genConf=parseGenConf(raw.main); reqs=parseReq(raw.main); trains=parseTrain(raw.main); reqNotify(); if(tab==='req') reqSeenMark(); reqBadge(); itemsBadge(); calCleanup(); lootAuto(); lootDrawTick();
       renderCursors();
-      if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='items') renderItems(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
+      if(tab==='main') renderMainSafe(); else if(tab==='calendar') renderCal(); else if(tab==='loot') renderLootSafe(); else if(tab==='fridge') renderFridgeSafe(); else if(tab==='items') renderItems(); else if(tab==='dvory') renderDvorySafe(); else if(tab==='battle') renderBattleSafe(); else if(tab==='req') renderReqSafe(); else if(tab==='create') renderTrainSafe();
       renderTop();
     }
   },()=>showBanner('Нет доступа к базе. Проверьте правила в Realtime Database.'));
@@ -4908,3 +5196,5 @@ start();
 </script>
 </body>
 </html>
+
+successfully downloaded text file (SHA: 924d5d4431583ae5d257ea7ff83c26f81e91910b)
