@@ -85,6 +85,7 @@ h1 input{font:inherit;letter-spacing:inherit;color:var(--fg);background:var(--su
 .adminbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin-bottom:14px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
 .adminbar .lbl{font-size:12px;font-weight:700;color:var(--accent);margin-right:4px;letter-spacing:.04em;text-transform:uppercase}
 
+.newver{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2600;background:var(--surface);color:var(--fg);border:2px solid var(--accent);border-radius:12px;padding:10px 14px;font-weight:600;font-size:14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
 .banner{position:fixed;left:0;right:0;top:0;z-index:2500;background:var(--bad);color:#fff;padding:10px 16px;font-weight:600;font-size:13px;text-align:center}
 
 /* сцена */
@@ -225,10 +226,9 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .tab{flex:none;border:0;background:transparent;padding:9px 18px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:8px 8px 0 0}
 .tab:hover{color:var(--fg)}
 .tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
-/* для мастера: вкладки только мастера выделены цветом и пунктиром, вкладки с мастерским управлением помечены точкой */
+/* для мастера: вкладки только мастера выделены цветом и пунктиром */
 body.admin .tab.mo{background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);border-bottom-width:3px;border-bottom-style:solid;border-bottom-color:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent)}
 body.admin .tab.mo[aria-selected="true"]{border-bottom-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent)}
-body.admin .tab.md::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle;opacity:.75}
 
 /* главная таблица */
 .mwrap.fit{width:fit-content;max-width:100%}
@@ -799,12 +799,12 @@ a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:u
 <nav class="tabs" role="tablist" aria-label="Разделы">
   <button class="tab" type="button" role="tab" data-tab="main">Главная</button>
   <button class="tab" type="button" role="tab" data-tab="calendar">Календарь</button>
-  <button class="tab md" type="button" role="tab" data-tab="req" title="У мастера эта вкладка выглядит иначе: есть управление">Заявки</button>
-  <button class="tab md" type="button" role="tab" data-tab="loot" title="У мастера эта вкладка выглядит иначе: есть управление">Лут</button>
+  <button class="tab" type="button" role="tab" data-tab="req">Заявки</button>
+  <button class="tab" type="button" role="tab" data-tab="loot">Лут</button>
   <button class="tab" type="button" role="tab" data-tab="items" hidden>Предметы</button>
   <button class="tab" type="button" role="tab" data-tab="tetris">Проекты</button>
-  <button class="tab md" type="button" role="tab" data-tab="shop" title="У мастера эта вкладка выглядит иначе: есть управление">Магазины</button>
-  <button class="tab md" type="button" role="tab" data-tab="fridge" title="У мастера эта вкладка выглядит иначе: есть управление">Холодильник</button>
+  <button class="tab" type="button" role="tab" data-tab="shop">Магазины</button>
+  <button class="tab" type="button" role="tab" data-tab="fridge">Холодильник</button>
   <button class="tab" type="button" role="tab" data-tab="wiki">Вики</button>
   <button class="tab" type="button" role="tab" data-tab="create">Создать персонажа</button>
   <button class="tab mo" type="button" role="tab" data-tab="dvory" hidden title="Только для мастера">Дворы</button>
@@ -3826,11 +3826,11 @@ function dvTagCell(d,f){
       box.appendChild(c);
     });
     const inp=el('input'); inp.type='text'; inp.maxLength=60; inp.className='dvtgi new'; inp.placeholder=d[f].length?'+':(f==='org'?'Организация':'НПС'); inp.setAttribute('aria-label',f==='org'?'Новая организация':'Новый НПС');
-    const add=()=>{ const v=inp.value.replace(/,/g,' ').trim(); inp.value=''; if(!v) return;
+    const add=(keep)=>{ const v=inp.value.replace(/,/g,' ').trim(); inp.value=''; if(!v) return;
       if(d[f].some(x=>x.n.toLowerCase()===v.toLowerCase())) return;
-      const k=db?R(path).push().key:('l'+Date.now()); d[f].push({k,n:v}); dvSetRaw(path+k,v); draw(); box.querySelector('input.new').focus(); };
-    inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===','){e.preventDefault(); add();} else if(e.key==='Backspace'&&!inp.value&&d[f].length){const t=d[f].pop(); dvSetRaw(path+t.k,null); draw(); box.querySelector('input.new').focus();}});
-    inp.addEventListener('blur',add);
+      const k=db?R(path).push().key:('l'+Date.now()); d[f].push({k,n:v}); dvSetRaw(path+k,v); draw(); if(keep===true) box.querySelector('input.new').focus(); };
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===','){e.preventDefault(); add(true);} else if(e.key==='Backspace'&&!inp.value&&d[f].length){const t=d[f].pop(); dvSetRaw(path+t.k,null); draw(); box.querySelector('input.new').focus();}});
+    inp.addEventListener('blur',()=>add(false));
     box.appendChild(inp);
   };
   draw(); return td;
@@ -5391,17 +5391,24 @@ const plCyc=n=>n+' '+((n%10===1&&n%100!==11)?'цикл':(n%10>=2&&n%10<=4&&(n%10
 function shopUrl(u){u=String(u||'').trim(); if(!u) return ''; if(!/^[a-z][a-z0-9+.-]*:/i.test(u)) u='https://'+u; return /^https?:\/\//i.test(u)?u:'';}
 /* меняет магазин одной транзакцией, чтобы одновременные покупки не затирали друг друга */
 function shopTx(id,fn){ if(!db) return; R('board/main/shops/'+id).transaction(c=>{ if(!c||typeof c!=='object') return c; const x=fn(c); return x===undefined?undefined:x; }); }
-function shopBuy(s,amount){
-  const a=Math.floor(amount); if(!(a>0)){toast('Введите, на сколько купили');return;}
-  const st=shopSt(s); if(st.k==='closed'){toast('Магазин закрыт');return;}
+function shopBuy(s,amount){ shopAdj(s,-Math.floor(amount)); }
+/* delta < 0: купили (объём уменьшается, магазин закроется со след. цикла); delta > 0: мастер возвращает объём (поправка) */
+function shopAdj(s,delta){
+  if(!(delta!==0&&Number.isFinite(delta))){toast('Введите число больше нуля');return;}
+  const master=isMaster(), st=shopSt(s);
+  if(delta>0&&!master) return;
+  if(st.k==='closed'&&!master){toast('Магазин закрыт');return;}
   shopTx(s.id,c=>{
     const vol=numOrNull(c.vol); if(vol===null) return undefined;
     const pf=numOrNull(c.pf), pt=numOrNull(c.pt), cd=Math.max(1,numOrNull(c.cd)||4), n=cyc.n;
-    const ended=pf!==null&&n>=pt; let cur=ended||numOrNull(c.cur)===null?vol:Math.min(vol,numOrNull(c.cur));
-    cur=Math.max(0,cur-a); c.cur=cur;
-    if(pf===null||ended||pf>n+1){ c.pf=n+1; c.pt=n+cd; delete c.used; }
+    const ended=pf!==null&&n>=pt, closedNow=pf!==null&&n>=pf&&n<pt;
+    const before=ended||numOrNull(c.cur)===null?vol:Math.min(vol,numOrNull(c.cur));
+    const cur=Math.max(0,Math.min(vol,before+delta)); c.cur=cur;
+    if(ended){delete c.pf; delete c.pt; delete c.used;}
+    if(delta<0){ if(!closedNow&&(pf===null||ended||pf>n+1)){ c.pf=n+1; c.pt=n+cd; delete c.used; } }
+    else if(cur>=vol&&before<vol&&!closedNow&&numOrNull(c.pf)!==null&&numOrNull(c.pf)===n+1){ delete c.pf; delete c.pt; delete c.used; }
     return c;});
-  toast('Объём уменьшен на '+a+'. Магазин закроется в следующем цикле.');
+  toast(delta<0?'Объём уменьшен на '+(-delta)+(master&&st.k==='closed'?'.':'. Магазин закроется в следующем цикле.'):'Объём увеличен на '+delta+'.');
 }
 function shopClose(s,fromNow){
   if(!isMaster()||!db) return;
@@ -5444,13 +5451,14 @@ function renderShop(){
     main.appendChild(elt('div','shopln','КД магазина: '+plCyc(s.cd)));
     const cur=shopCur(s);
     if(s.vol!==null) main.appendChild(elt('div','shopln','Объем поставок: '+(cur!==null&&cur!==s.vol?cur+' из '+s.vol:s.vol)+(s.vu?' '+s.vu:'')));
-    if(st.k==='open'&&s.vol!==null&&s.vol>0&&!master&&me.role==='player'){
-      const f=el('div','shopbuy'); const i=el('input'); i.type='number'; i.min=1; i.placeholder='на сколько купили'; i.setAttribute('aria-label','На сколько купили'); f.appendChild(i);
+    if(st.k!=='closed'&&s.vol!==null&&s.vol>0&&!master&&me.role==='player'){
+      const f=el('div','shopbuy'); const i=el('input'); i.type='text'; i.inputMode='numeric'; i.placeholder='на сколько купили'; i.setAttribute('aria-label','На сколько купили'); f.appendChild(i);
       const bb=lbtn('Купили','',()=>shopBuy(s,parseInt(i.value,10))); f.appendChild(bb); i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); bb.click();}});
       main.appendChild(f);
     }
-    if(st.k==='open'&&s.vol!==null&&s.vol>0&&master){
-      const f=el('div','shopbuy'); const i=el('input'); i.type='number'; i.min=1; i.placeholder='списать объём'; f.appendChild(i); f.appendChild(lbtn('Списать','',()=>shopBuy(s,parseInt(i.value,10)))); main.appendChild(f);
+    if(master&&s.vol!==null){
+      const f=el('div','shopbuy'); const i=el('input'); i.type='text'; i.inputMode='numeric'; i.placeholder='число'; i.setAttribute('aria-label','Объём'); f.appendChild(i);
+      f.appendChild(lbtn('Списать','',()=>shopAdj(s,-parseInt(i.value,10)))); f.appendChild(lbtn('Вернуть','',()=>shopAdj(s,parseInt(i.value,10)))); main.appendChild(f);
     }
     row.appendChild(main);
     const side=el('div','shopside');
@@ -5720,6 +5728,27 @@ window.__pb={
   get state(){return state;}, get me(){return me;}, get presence(){return presence;}, get main(){return mainData;}, get cyc(){return cyc;}, get cal(){return calData;}, get loot(){return loot;}, get reqs(){return reqs;}, setTab, addMyChar,
   placeProject,saveChar,saveProject,reorderChars,seedExample,pickColor,becomeMaster,toggleBlock,rotateProject,unplace
 };
+/* отложенная перерисовка (когда вы печатаете в поле) выполняется сразу после ухода из поля; плюс страховка раз в 3 секунды */
+['dvory','battle','shop'].forEach(t=>{const sec=document.getElementById('tab-'+t); if(sec) sec.addEventListener('focusout',()=>setTimeout(()=>flushLive(),0));});
+document.addEventListener('pointerup',()=>setTimeout(()=>flushLive(),0),true);
+function flushLive(){
+  const a=document.activeElement, typing=a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT');
+  if(dvPending&&tab==='dvory'&&!(typing&&a.closest('#tab-dvory'))) renderDvorySafe();
+  if(btPending&&tab==='battle'&&!(typing&&a.closest('#tab-battle'))) renderBattleSafe();
+  if(shopPending&&tab==='shop'&&!(typing&&a.closest('#tab-shop'))) renderShopSafe();
+}
+setInterval(flushLive,3000);
+/* новая версия сайта: раз в 2 минуты и при возвращении на вкладку сверяем версию файла на сервере; если она сменилась, показываем плашку с кнопкой «Обновить» (без ручного F5) */
+(function(){
+  if(!/^https?:/.test(location.protocol)) return;
+  let base=null, shown=false; const url=location.href.split('#')[0];
+  const sig=async()=>{try{const r=await fetch(url,{method:'HEAD',cache:'no-store'}); const s=(r.headers.get('etag')||'')+'|'+(r.headers.get('last-modified')||''); return s==='|'?null:s;}catch(e){return null;}};
+  sig().then(s=>{base=s;});
+  const check=async()=>{ if(shown||!base) return; const s=await sig(); if(!s||s===base) return; shown=true;
+    const bar=el('div','newver'); bar.appendChild(document.createTextNode('Вышла новая версия сайта. ')); const b=el('button','btn primary'); b.type='button'; b.textContent='Обновить'; b.addEventListener('click',()=>location.reload()); bar.appendChild(b); document.body.appendChild(bar); };
+  setInterval(check,window.VER_POLL_MS||120000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) check();});
+})();
 start();
 })();
 </script>
