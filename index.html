@@ -753,7 +753,7 @@ a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:u
 .btgrid .btcourt{margin:2px 0;padding-left:0;border-left:0;font-size:14px;line-height:1.35}
 .btgrid .btside{margin:0}.btgrid .btl{margin:1px 0}
 .btt{font-weight:700}.bts{color:var(--fg);font-weight:700}
-.bts.bts1{color:var(--fg)}.bts.bts2{color:#2F6FED}.bts.bts3{color:#D6363B}.bts.bts4{color:#8A3FD1}
+.bts.bts1{color:var(--fg);font-weight:400}.bts.bts2{color:#2F6FED}.bts.bts3{color:#D6363B}.bts.bts4{color:#8A3FD1}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bts.bts2{color:#7FA8FF}:root:not([data-theme="light"]) .bts.bts3{color:#FF6B6F}:root:not([data-theme="light"]) .bts.bts4{color:#C79BFF}}
 :root[data-theme="dark"] .bts.bts2{color:#7FA8FF}:root[data-theme="dark"] .bts.bts3{color:#FF6B6F}:root[data-theme="dark"] .bts.bts4{color:#C79BFF}
 .btup{cursor:help;border-bottom:1px dotted currentColor}.btup:focus{outline:2px solid var(--accent);outline-offset:1px;border-radius:3px}
@@ -774,7 +774,7 @@ a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:u
 .btbox .btpl{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 30px}
 .btbox .btpl .btp{margin:0}
 .btplbox{margin-bottom:12px}
-.btpline{font-size:14px;line-height:1.5;margin:2px 0}.btpn{font-weight:700;color:var(--fg)}
+.btpcn{color:var(--fg)}.btpline{font-size:14px;line-height:1.5;margin:2px 0}.btpn{font-weight:700;color:var(--fg)}
 .btpc{font-weight:600}.btpc.g{color:#1B8F4B}.btpc.r{color:#D6363B}.btpc.n{color:#7A828E}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btpc.g{color:#4CC37F}:root:not([data-theme="light"]) .btpc.r{color:#FF6B6F}}
 :root[data-theme="dark"] .btpc.g{color:#4CC37F}:root[data-theme="dark"] .btpc.r{color:#FF6B6F}
@@ -4090,18 +4090,22 @@ function btFinish(){
 }
 /* блок «Игроки»: союзные и враждебные дворы считаются вместе. Строка: «Имя – Двор, Тир»: имя чёрное, двор и тир цветом состояния (серый/зелёный/красный). Порядок игроков как на «Главной», статусы (наблюдатель и т.д.) не пишутся, без двора имя не пишется */
 let btEndBox=null;
+const btNo=id=>{const i=dvory.list.findIndex(d=>d.id===id); return i<0?1e9:i;};   /* номер двора = порядок во вкладке «Дворы» */
 function btPlayersBox(title,lists,chars){
   const all={}; lists.forEach(l=>(l||[]).forEach(x=>{const o=all[x.id]||(all[x.id]=Object.assign({},x,{k:0})); o.k+=x.k;}));
-  const cs=Object.values(all).sort((a,b)=>b.k-a.k||(b.t||0)-(a.t||0)||(a.n<b.n?-1:1)), box=el('div','lcard btbox btplbox'); let n=0;
-  (chars||[]).forEach(c=>cs.forEach(x=>{const v=(x.p||{})[c.key]; if(!(v>0)) return; n++;
-    const ln=el('div','btpline'); ln.appendChild(elt('span','btpn',c.name)); ln.appendChild(document.createTextNode(' – '));
-    ln.appendChild(elt('span','btpc '+(v===3?'g':v===2?'r':'n'),x.n+(x.t?', '+DV_ROM[x.t]:''))); ln.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; box.appendChild(ln);}));
+  const cs=Object.values(all).sort((a,b)=>btNo(a.id)-btNo(b.id)||(a.n<b.n?-1:1)), box=el('div','lcard btbox btplbox'); let n=0;
+  cs.forEach(x=>{
+    const pl=(chars||[]).filter(c=>(x.p||{})[c.key]>0); if(!pl.length) return; n++;
+    const ln=el('div','btpline'); ln.appendChild(elt('b','btpcn',x.n+(x.t?', '+DV_ROM[x.t]:''))); ln.appendChild(document.createTextNode(' – '));
+    pl.forEach((c,i)=>{const v=x.p[c.key]; if(i) ln.appendChild(document.createTextNode(', ')); const s=elt('span','btpc '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; ln.appendChild(s);});
+    box.appendChild(ln);
+  });
   if(!n) return null; box.insertBefore(elt('h4','',title),box.firstChild); return box;
 }
 function btCourtBox(title,list,chars){
   if(!list||!list.length) return null;
   const box=el('div','lcard btbox'); box.appendChild(elt('h4','',title));
-  const shown=list.slice().sort((a,b)=>b.k-a.k);
+  const shown=list.slice().sort((a,b)=>btNo(a.id)-btNo(b.id)||(a.n<b.n?-1:1));
   shown.forEach(x=>{
     const row=el('div','btcourt'), hd=el('div','bthead');
     const dd=dvory.list.find(d=>d.id===x.id);
