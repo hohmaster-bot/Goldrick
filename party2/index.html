@@ -502,7 +502,17 @@ button.ck-b:hover{background:var(--surface-2)}
 .rmt{white-space:pre-wrap;overflow-wrap:anywhere}
 .rbadge.open{color:#8A6A00;border-color:var(--warn)}
 /* ---------- календарь ---------- */
+.calpage{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start;margin-top:8px}
 .calwrap{width:800px;max-width:100%;margin:8px auto 0}
+.calpage .calwrap{margin:0}
+.calwho{width:250px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.calwho h3{margin:0 0 8px;font-size:15px}
+.calwho .cwr{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:8px;border:1px solid var(--line);font-size:14px}
+.calwho .cwn{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.calwho .cwd{white-space:nowrap;color:var(--muted)}
+.calwho .cwr.bad{background:#E5484D;border-color:#E5484D;color:#fff}
+.calwho .cwr.bad .cwd{color:#fff;font-weight:600}
+.calwho .cwr.bad>:first-child{box-shadow:0 0 0 2px #fff}
 .cal h2{margin:0 0 10px;text-align:center;font:600 18px/1.2 var(--font-display)}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .calhd{text-align:center;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:4px 0}
@@ -661,10 +671,13 @@ button.ck-b:hover{background:var(--surface-2)}
 </section>
 
 <section id="tab-calendar" hidden>
-  <div class="calwrap cal">
-    <h2 id="calTitle"></h2>
-    <div class="calgrid" id="calGrid"></div>
-    <p class="callegend" id="calLegend"></p>
+  <div class="calpage">
+    <aside class="calwho" id="calWho"></aside>
+    <div class="calwrap cal">
+      <h2 id="calTitle"></h2>
+      <div class="calgrid" id="calGrid"></div>
+      <p class="callegend" id="calLegend"></p>
+    </div>
   </div>
 </section>
 
@@ -4475,8 +4488,24 @@ function calClick(d){
     R(base+'/p/'+me.color).set(v.p[me.color]?null:1);
   }
 }
+/* список игроков слева от календаря: до какого числа игрок расставил кружки; если сегодня позже его самой дальней отметки (или отметок нет), строка красная */
+function renderCalWho(){
+  const box=$('#calWho'); if(!box) return; box.textContent='';
+  box.appendChild(elt('h3','','Расписание игроков'));
+  const todayK=dkey(new Date()); let n=0;
+  PCOLORS.forEach(pc=>{
+    const nick=(mainData[pc.k]&&mainData[pc.k].nick)||''; if(!nick) return; n++;
+    let last=''; Object.keys(calData).forEach(d=>{if(calData[d].p&&calData[d].p[pc.k]&&d>last) last=d;});
+    const bad=!last||last<todayK, r=el('div','cwr'+(bad?' bad':''));
+    r.appendChild(dotEl(pc.k)); r.appendChild(elt('span','cwn',nick));
+    const dt=last?new Date(last+'T00:00:00'):null;
+    r.appendChild(elt('span','cwd',last?'до '+dt.getDate()+' '+MONTHS_G[dt.getMonth()]:'не расставил'));
+    r.title=bad?'Расписание не расставлено':'Расставил до '+last; box.appendChild(r);
+  });
+  if(!n) box.appendChild(elt('p','note','Игроков пока нет.'));
+}
 function renderCal(){
-  const grid=$('#calGrid'); if(!grid) return;
+  const grid=$('#calGrid'); if(!grid) return; renderCalWho();
   hideTip(); grid.innerHTML='';
   const st=calStart(), todayK=dkey(new Date());
   const days=[]; for(let i=0;i<CAL_WEEKS*7;i++){const d=new Date(st);d.setDate(st.getDate()+i);days.push(d);}
