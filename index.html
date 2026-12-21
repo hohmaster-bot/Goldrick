@@ -3931,7 +3931,9 @@ function renderBattle(){
   fb.appendChild(lbtn('Закончить бой','primary',x=>arm(x,btFinish,'Лут убитых мобов ('+b.mobs.filter(m=>m.st==='k').length+') уйдёт в таблицу лута. Бой будет закрыт.')));
   fb.appendChild(lbtn('Отменить бой','',x=>arm(x,()=>{btSave(null);},'Отменить бой? Лут не будет перенесён.')));
   fc.appendChild(fb); cC.appendChild(fc);
-  const bl=btCourtBox('Союзники игроков',b.al,b.chars), br=btCourtBox('Союзники врагов',b.en,b.chars);
+  /* бой, подготовленный старой версией, хранил дворы по мобам: складываем их в общий список на бой */
+  const sumC=k=>{const o={}; b.mobs.forEach(m=>(m[k]||[]).forEach(x=>{if(o[x.id]) o[x.id].k+=x.k; else o[x.id]=Object.assign({},x);})); return Object.values(o);};
+  const bl=btCourtBox('Союзники игроков',b.al||sumC('al'),b.chars), br=btCourtBox('Союзники врагов',b.en||sumC('en'),b.chars);
   if(bl) cL.appendChild(bl); if(br) cR.appendChild(br);
   page.appendChild(cL); page.appendChild(cC); page.appendChild(cR); root.appendChild(page);
 }
