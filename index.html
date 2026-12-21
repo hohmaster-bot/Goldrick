@@ -225,6 +225,10 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .tab{flex:none;border:0;background:transparent;padding:9px 18px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;border-radius:8px 8px 0 0}
 .tab:hover{color:var(--fg)}
 .tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+/* для мастера: вкладки только мастера выделены цветом и пунктиром, вкладки с мастерским управлением помечены точкой */
+body.admin .tab.mo{background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);border-bottom-width:3px;border-bottom-style:solid;border-bottom-color:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent)}
+body.admin .tab.mo[aria-selected="true"]{border-bottom-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent)}
+body.admin .tab.md::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:middle;opacity:.75}
 
 /* главная таблица */
 .mwrap.fit{width:fit-content;max-width:100%}
@@ -312,6 +316,8 @@ button.ck-b:hover{background:var(--surface-2)}
 .shopn{font-weight:700;font-size:16px;overflow-wrap:anywhere}
 a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:underline}
 .shopln{font-size:14px;margin-top:3px}
+.shopsup{margin:2px 0 4px 12px}.shopsi{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.supbox{margin:4px 0}.suprow{display:flex;gap:6px;align-items:center;margin:4px 0}.suprow input{flex:1;min-width:0}
 .shopbuy{display:flex;gap:6px;align-items:center;margin-top:8px}.shopbuy input{width:150px}
 .shopplate{border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.3;border:2px solid}
 .shopplate.warn{background:#FFF4D6;border-color:#E0A100;color:#7A5200}
@@ -793,16 +799,16 @@ a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:u
 <nav class="tabs" role="tablist" aria-label="Разделы">
   <button class="tab" type="button" role="tab" data-tab="main">Главная</button>
   <button class="tab" type="button" role="tab" data-tab="calendar">Календарь</button>
-  <button class="tab" type="button" role="tab" data-tab="tetris">Проекты</button>
-  <button class="tab" type="button" role="tab" data-tab="req">Заявки</button>
-  <button class="tab" type="button" role="tab" data-tab="loot">Лут</button>
-  <button class="tab" type="button" role="tab" data-tab="fridge">Холодильник</button>
-  <button class="tab" type="button" role="tab" data-tab="dvory" hidden>Дворы</button>
-  <button class="tab" type="button" role="tab" data-tab="battle" hidden>Бой</button>
+  <button class="tab md" type="button" role="tab" data-tab="req" title="У мастера эта вкладка выглядит иначе: есть управление">Заявки</button>
+  <button class="tab md" type="button" role="tab" data-tab="loot" title="У мастера эта вкладка выглядит иначе: есть управление">Лут</button>
   <button class="tab" type="button" role="tab" data-tab="items" hidden>Предметы</button>
+  <button class="tab" type="button" role="tab" data-tab="tetris">Проекты</button>
+  <button class="tab md" type="button" role="tab" data-tab="shop" title="У мастера эта вкладка выглядит иначе: есть управление">Магазины</button>
+  <button class="tab md" type="button" role="tab" data-tab="fridge" title="У мастера эта вкладка выглядит иначе: есть управление">Холодильник</button>
   <button class="tab" type="button" role="tab" data-tab="wiki">Вики</button>
   <button class="tab" type="button" role="tab" data-tab="create">Создать персонажа</button>
-  <button class="tab" type="button" role="tab" data-tab="shop">Шоп и Контакты</button>
+  <button class="tab mo" type="button" role="tab" data-tab="dvory" hidden title="Только для мастера">Дворы</button>
+  <button class="tab mo" type="button" role="tab" data-tab="battle" hidden title="Только для мастера">Бой</button>
 </nav>
 
 <section id="tab-main" hidden>
@@ -1290,6 +1296,7 @@ function renderProjList(){
 
 function renderTop(){
   if(typeof itemsBadge==='function') itemsBadge();
+  if(typeof tabOrderApply==='function') tabOrderApply();
   if(typeof dvTabVis==='function') dvTabVis();
   if(typeof cycBadgeDraw==='function') cycBadgeDraw();
   const placed=state.projects.filter(p=>p.at).length;
@@ -3721,6 +3728,15 @@ function parseDvory(m){
   }).sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
   return {list,cities};
 }
+/* порядок вкладок: у мастера и у игроков он разный */
+const TAB_ORD_P=['main','calendar','req','loot','items','tetris','shop','fridge','wiki','create','dvory','battle'];
+const TAB_ORD_M=['main','calendar','req','loot','tetris','battle','fridge','shop','dvory','wiki','create','items'];
+let tabOrdKey='';
+function tabOrderApply(){
+  const m=isMaster(), key=m?'m':'p'; if(key===tabOrdKey) return; tabOrdKey=key;
+  const nav=document.querySelector('nav.tabs'); if(!nav) return;
+  (m?TAB_ORD_M:TAB_ORD_P).forEach(t=>{const b=nav.querySelector('.tab[data-tab="'+t+'"]'); if(b) nav.appendChild(b);});
+}
 function dvTabVis(){['dvory','battle'].forEach(t=>{const b=document.querySelector('.tab[data-tab="'+t+'"]'); if(b) b.hidden=!isMaster();});}
 function dvChars(){
   const out=[];
@@ -5350,12 +5366,17 @@ function calCleanup(){
    cd = КД в циклах, vol = максимальный объём поставок (vu = единица, например МЗ), cur = осталось
    pf..pt = закрытие: закрыт на циклах pf..pt-1, снова открыт на цикле pt. Игрок, купивший товар, уменьшает объём: магазин закроется со следующего цикла на cd циклов. ---------- */
 let shops=[];
+/* поставщики: массив строк (старая запись «через запятую» разбивается на отдельные) */
+function shopSups(v){
+  const a=Array.isArray(v)?v:(v&&typeof v==='object')?Object.keys(v).sort().map(k=>v[k]):(typeof v==='string'?v.split(/[,\n]/):[]);
+  return a.map(x=>String(x||'').trim().slice(0,60)).filter(Boolean).slice(0,30);
+}
 function parseShops(m){
   const D=(m&&m.shops&&typeof m.shops==='object')?m.shops:{};
   const nn=v=>{const x=numOrNull(v); return (x!==null&&x>=0)?Math.floor(x):null;};
   return Object.entries(D).filter(([k,v])=>v&&typeof v==='object').map(([id,v])=>{
     let pf=nn(v.pf), pt=nn(v.pt); const used=nn(v.used); if(pf===null&&used!==null){pf=used+1; pt=used+4;}
-    return {id,n:String(v.n||'').slice(0,80),u:String(v.u||'').slice(0,500),sup:String(v.sup||'').slice(0,200),cd:Math.max(1,nn(v.cd)||4),
+    return {id,n:String(v.n||'').slice(0,80),u:String(v.u||'').slice(0,500),sup:shopSups(v.sup),cd:Math.max(1,nn(v.cd)||4),
       vol:nn(v.vol),vu:String(v.vu||'').slice(0,12),cur:nn(v.cur),pf,pt:(pf!==null&&pt===null)?pf:pt,ts:numOrNull(v.ts)||0};})
     .sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
 }
@@ -5419,7 +5440,7 @@ function renderShop(){
     const url=shopUrl(s.u), nm=url?el('a','shopn'):el('span','shopn'); nm.textContent=s.n||'Без названия';
     if(url){nm.href=url; nm.target='_blank'; nm.rel='noopener noreferrer';}
     main.appendChild(nm);
-    if(s.sup) main.appendChild(elt('div','shopln','Поставщики: '+s.sup));
+    if(s.sup.length){main.appendChild(elt('div','shopln','Поставщики:')); const ul=el('div','shopsup'); s.sup.forEach(x=>ul.appendChild(elt('div','shopsi',x))); main.appendChild(ul);}
     main.appendChild(elt('div','shopln','КД магазина: '+plCyc(s.cd)));
     const cur=shopCur(s);
     if(s.vol!==null) main.appendChild(elt('div','shopln','Объем поставок: '+(cur!==null&&cur!==s.vol?cur+' из '+s.vol:s.vol)+(s.vu?' '+s.vu:'')));
@@ -5453,17 +5474,23 @@ function shopModal(s){
   if(!isMaster()||!db) return;
   openModal((m,close)=>{
     m.innerHTML='<h3>'+(s?'Шоп':'Новый шоп')+'</h3>';
-    const f=(lab,val,ph,type,w)=>{m.appendChild(elt('div','note',lab)); const i=el('input'); i.type=type||'text'; i.value=val; i.placeholder=ph||''; i.style.cssText='width:'+(w||'100%')+';margin:4px 0 6px'; if(type==='number') i.min=0; m.appendChild(i); return i;};
+    const f=(lab,val,ph,type,w)=>{m.appendChild(elt('div','note',lab)); const i=el('input'); i.type='text'; if(type==='number') i.inputMode='numeric'; i.value=val; i.placeholder=ph||''; i.style.cssText='width:'+(w||'100%')+';margin:4px 0 6px'; m.appendChild(i); return i;};
     const n=f('1. Название магазина',s?s.n:'','Магазин святого престола'); n.maxLength=80;
     const u=f('2. Ссылка',s?s.u:'','https://…'); u.maxLength=500;
-    const sp=f('3. Поставщики (через запятую)',s?s.sup:'','Мариабель, Рина, Венна'); sp.maxLength=200;
+    m.appendChild(elt('div','note','3. Поставщики (каждый отдельно)'));
+    const sbox=el('div','supbox'); m.appendChild(sbox);
+    const addSup=(val,focus)=>{const r=el('div','suprow'); const i=el('input'); i.type='text'; i.maxLength=60; i.value=val||''; i.placeholder='Поставщик'; i.setAttribute('aria-label','Поставщик');
+      i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); addSup('',true);}});
+      const x=lbtn('×','',()=>r.remove()); x.title='Убрать'; r.appendChild(i); r.appendChild(x); sbox.appendChild(r); if(focus) i.focus();};
+    (s&&s.sup.length?s.sup:['']).forEach(v=>addSup(v,false));
+    m.appendChild(lbtn('+ Поставщик','',()=>addSup('',true)));
     const cd=f('4. КД магазина, циклов',s?s.cd:4,'4','number','120px');
     const vo=f('5. Объем поставок (максимальный)',s&&s.vol!==null?s.vol:'','80','number','120px');
     const vu=f('6. Единица объёма',s?s.vu:'МЗ','МЗ','text','120px'); vu.maxLength=12;
     const row=el('div','dvbtns');
     row.appendChild(lbtn(s?'Сохранить':'Добавить','primary',()=>{const nm=n.value.trim(); if(!nm){toast('Нужно название');n.focus();return;}
       const lk=u.value.trim(); if(lk&&!shopUrl(lk)){toast('Ссылка должна начинаться с http:// или https://');return;}
-      const c=Math.max(1,parseInt(cd.value,10)||4), v=parseInt(vo.value,10), o={n:nm,u:lk||null,sup:sp.value.trim()||null,cd:c,vol:(v>=0)?v:null,vu:vu.value.trim()||null};
+      const c=Math.max(1,parseInt(cd.value,10)||4), v=parseInt(vo.value,10), o={n:nm,u:lk||null,sup:(()=>{const a=[...sbox.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean); return a.length?a:null;})(),cd:c,vol:(v>=0)?v:null,vu:vu.value.trim()||null};
       if(s) R('board/main/shops/'+s.id).update(o); else {const id=R('board/main/shops').push().key; o.ts=Date.now(); R('board/main/shops/'+id).set(o);}
       close();}));
     if(s) row.appendChild(lbtn('Удалить','',b=>arm(b,()=>{R('board/main/shops/'+s.id).remove(); close(); toast('Шоп удалён');},'Удалить шоп «'+s.n+'»?')));
