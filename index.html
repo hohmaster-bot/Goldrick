@@ -689,6 +689,7 @@ button.ck-b:hover{background:var(--surface-2)}
 .btcol{min-width:0}.btcap{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--fg);margin-bottom:4px}
 .btC{text-align:center}.btmn{font-size:16px;font-weight:700}
 @media (max-width:720px){.btrow{grid-template-columns:1fr}.btC{order:-1;text-align:left}}
+.btbtn2{display:flex;gap:6px;justify-content:center;margin:6px 0}.btC .btloot{text-align:left}.btlt{font-size:13px}.btrow.k,.btrow.e{opacity:.65}
 </style>
 </head>
 <body>
@@ -3850,32 +3851,26 @@ function renderBattle(){
   const st=b.mobs.filter(m=>m.adv>0);
   card.appendChild(elt('p','btl','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
   st.forEach(m=>card.appendChild(elt('div','btl','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → усилений: ×'+m.adv+' [список усилений будет позже]')));
-  card.appendChild(elt('p','btl','3. За боем наблюдают дворы (слева враги моба, справа его союзники):'));
+  card.appendChild(elt('p','btl','3–4. Мобы. Слева дворы, союзные игрокам (враги моба), справа дворы, союзные врагам (союзники моба). Лут скрыт, раскрывается по клику на моба.'));
   const grid=el('div','btgrid');
   b.mobs.forEach(m=>{
-    const row=el('div','btrow'), L=el('div','btcol btL'), C=el('div','btcol btC'), Rr=el('div','btcol btR');
-    L.appendChild(elt('div','btcap','Враги моба №'+m.i)); Rr.appendChild(elt('div','btcap','Союзники моба №'+m.i));
+    const row=el('div','btrow'+(m.st?' '+m.st:'')), L=el('div','btcol btL'), C=el('div','btcol btC'), Rr=el('div','btcol btR');
+    L.appendChild(elt('div','btcap','Союзно игрокам · враги моба №'+m.i)); Rr.appendChild(elt('div','btcap','Союзно врагам · союзники моба №'+m.i));
     btSideBlock(L,'',m.en||[],b.chars); btSideBlock(Rr,'',m.al||[],b.chars);
-    C.appendChild(elt('div','btmn','Моб №'+m.i)); C.appendChild(elt('div','btl','ЦР '+m.cr)); C.appendChild(elt('div','btl','мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net))); if(m.adv) C.appendChild(elt('div','btl','усилен ×'+m.adv));
+    C.appendChild(elt('div','btmn','Моб №'+m.i)); C.appendChild(elt('div','btl','ЦР '+m.cr)); C.appendChild(elt('div','btl','мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net))); if(m.adv) C.appendChild(elt('div','btl','усилен ×'+m.adv+' [список усилений будет позже]'));
+    const bs=el('div','btbtn2'); bs.appendChild(lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k'))); bs.appendChild(lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'))); C.appendChild(bs);
+    const det=el('details','btloot'); det.appendChild(elt('summary','','Лут (скрыт, ИЛВЛ суммарно '+m.lv+')'));
+    m.items.forEach(it=>det.appendChild(elt('div','btl btlt','• '+it.gr+(it.cs?' ☠':'')+' | МЛВЛ '+it.ml+', d3: '+it.mt+' → ИЛВЛ '+it.lv)));
+    C.appendChild(det);
     row.appendChild(L); row.appendChild(C); row.appendChild(Rr); grid.appendChild(row);
   });
   card.appendChild(grid);
   card.appendChild(elt('p','btl','5. Опыт: будет позже.'));
-  root.appendChild(card);
-  const mc=el('div','lcard'); mc.appendChild(elt('h3','','4. Мобы и лут (лут скрыт)'));
-  b.mobs.forEach(m=>{
-    const row=el('div','btmob'+(m.st?' '+m.st:'')), h=el('div','btmh');
-    h.appendChild(elt('b','','№'+m.i+', ЦР '+m.cr)); h.appendChild(elt('span','btl',' мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net)+(m.adv?', усилен ×'+m.adv:'')));
-    const bs=el('span','btbtn'); const bk=lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k')), be=lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'));
-    bs.appendChild(bk); bs.appendChild(be); h.appendChild(bs); row.appendChild(h);
-    const det=el('details','btloot'); det.appendChild(elt('summary','','Лут (скрыт, ИЛВЛ суммарно '+m.lv+')'));
-    m.items.forEach(it=>det.appendChild(elt('div','btl','• '+it.gr+(it.cs?' ☠':'')+' | МЛВЛ '+it.ml+', d3: '+it.mt+' → ИЛВЛ '+it.lv)));
-    row.appendChild(det); mc.appendChild(row);
-  });
+  const mc=el('div','btfoot'); card.appendChild(mc);
   const fb=el('div','dvbtns');
   fb.appendChild(lbtn('Закончить бой','primary',x=>arm(x,btFinish,'Лут убитых мобов ('+b.mobs.filter(m=>m.st==='k').length+') уйдёт в таблицу лута. Бой будет закрыт.')));
   fb.appendChild(lbtn('Отменить бой','',x=>arm(x,()=>{btSave(null);},'Отменить бой? Лут не будет перенесён.')));
-  mc.appendChild(fb); root.appendChild(mc);
+  mc.appendChild(fb); root.appendChild(card);
 }
 function renderItems(){
   const root=document.getElementById('itemsBody'); if(!root) return; root.textContent='';
