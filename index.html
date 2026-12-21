@@ -659,6 +659,7 @@ button.ck-b:hover{background:var(--surface-2)}
 .btloot summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:4px}
 .dvtier{display:inline-block;min-width:26px;margin-right:6px;padding:0 5px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;color:var(--muted)}
 .dvgrp{margin:6px 0}.dvgrp .dvbar{margin:2px 0}.dvchecks{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px}.dvgrpd{margin:6px 0}.dvgrpd summary{cursor:pointer;font-weight:600}
+.dvpick{position:relative;margin:6px 0}.dvpanel{position:absolute;z-index:30;left:0;top:100%;margin-top:4px;width:min(320px,92vw);padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25)}.dvpanel[hidden]{display:none}.dvpanel input[type=search]{width:100%;box-sizing:border-box}.dvplist{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px}.dvplist label[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -3620,6 +3621,25 @@ function dvShown(){
     return true;
   });
 }
+function dvPicker(){
+  const wrap=el('div','dvpick'), btn=el('button','btn dvpbtn'); btn.type='button';
+  const label=()=>{const on=dvory.list.filter(d=>!dvUi.dOff[d.id]).length; btn.textContent='Дворы: '+(on===dvory.list.length?'все':on+' из '+dvory.list.length)+' ▾';};
+  label(); wrap.appendChild(btn);
+  const pn=el('div','dvpanel'); pn.hidden=!dvUi.dOpen; wrap.appendChild(pn);
+  const q=el('input'); q.type='search'; q.placeholder='Найти двор'; q.dataset.keep='1'; pn.appendChild(q);
+  const hb=el('div','dvbar'), lst=el('div','dvplist'); const cbs=[];
+  const sync=()=>{cbs.forEach(([cb,d])=>{cb.checked=!dvUi.dOff[d.id];}); label(); dvRows();};
+  hb.appendChild(lbtn('Все','',()=>{dvUi.dOff={}; sync();})); hb.appendChild(lbtn('Снять все','',()=>{dvory.list.forEach(d=>{dvUi.dOff[d.id]=true;}); sync();}));
+  pn.appendChild(hb); pn.appendChild(lst);
+  dvory.list.forEach(d=>{const lb=el('label','dvlab'); lb.dataset.n=d.n.toLowerCase(); const cb=el('input'); cb.type='checkbox'; cb.checked=!dvUi.dOff[d.id]; cb.dataset.keep='1';
+    cb.addEventListener('change',()=>{if(cb.checked) delete dvUi.dOff[d.id]; else dvUi.dOff[d.id]=true; label(); dvRows();});
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+(d.t?DV_ROM[d.t]+' ':'')+d.n)); lst.appendChild(lb); cbs.push([cb,d]);});
+  q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase(); lst.querySelectorAll('label').forEach(l=>{l.hidden=!!s&&l.dataset.n.indexOf(s)<0;});});
+  btn.addEventListener('click',e=>{e.stopPropagation(); dvUi.dOpen=!dvUi.dOpen; pn.hidden=!dvUi.dOpen; if(dvUi.dOpen) q.focus();});
+  pn.addEventListener('click',e=>e.stopPropagation());
+  return wrap;
+}
+document.addEventListener('click',()=>{const pn=document.querySelector('.dvpanel'); if(pn&&!pn.hidden){dvUi.dOpen=false; pn.hidden=true;}});
 function renderDvorySafe(){
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('#tab-dvory')&&a.tagName==='INPUT'&&a.dataset.keep!=='1'){dvPending=true;return;}
@@ -3633,28 +3653,17 @@ function renderDvory(){
   if(!isMaster()){root.appendChild(elt('p','note','Вкладка только для мастера.')); return;}
   const bar=el('div','dvbar');
   bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Список названий…','',dvListModal)); bar.appendChild(lbtn('Города…','',dvCitiesModal));
-  const q=el('input'); q.type='search'; q.placeholder='Поиск по названию'; q.value=dvUi.q; q.dataset.keep='1';
-  q.addEventListener('input',()=>{dvUi.q=q.value; dvRows();}); bar.appendChild(q);
   root.appendChild(bar);
-  const grp=(title,items,off,extra)=>{
-    const box=el('div','dvgrp'), hd=el('div','dvbar'); hd.appendChild(elt('b','',title));
-    hd.appendChild(lbtn('Выбрать все','',()=>{items.forEach(x=>{delete off[x.k];}); renderDvory();}));
-    hd.appendChild(lbtn('Снять все','',()=>{items.forEach(x=>{off[x.k]=true;}); renderDvory();}));
-    box.appendChild(hd);
-    const lst=el('div','dvchecks');
-    items.forEach(x=>{const lb=el('label','dvlab'); const cb=el('input'); cb.type='checkbox'; cb.checked=!off[x.k]; cb.dataset.keep='1';
-      cb.addEventListener('change',()=>{if(cb.checked) delete off[x.k]; else off[x.k]=true; dvRows();}); lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+x.t)); lst.appendChild(lb);});
-    box.appendChild(lst); return box;
-  };
-  root.appendChild(grp('Города',dvory.cities.map((n,i)=>({k:i+1,t:n})),dvUi.cOff));
-  const dg=el('details','dvgrpd'); dg.open=dvUi.dOpen; dg.addEventListener('toggle',()=>{dvUi.dOpen=dg.open;});
-  dg.appendChild(elt('summary','','Дворы ('+dvory.list.filter(d=>!dvUi.dOff[d.id]).length+' из '+dvory.list.length+' показано)'));
-  dg.appendChild(grp('Дворы',dvory.list.map(d=>({k:d.id,t:(d.t?DV_ROM[d.t]+' ':'')+d.n})),dvUi.dOff)); root.appendChild(dg);
+  {const box=el('div','dvgrp'), hd=el('div','dvbar'); hd.appendChild(elt('b','','Города'));
+   hd.appendChild(lbtn('Выбрать все','',()=>{dvUi.cOff={}; renderDvory();})); hd.appendChild(lbtn('Снять все','',()=>{[1,2,3,4,5].forEach(i=>{dvUi.cOff[i]=true;}); renderDvory();})); box.appendChild(hd);
+   const row=el('div','dvbar'); dvory.cities.forEach((n,i)=>{const b=el('button','dvchip'+(dvUi.cOff[i+1]?'':' on')); b.type='button'; b.textContent=n; b.addEventListener('click',()=>{if(dvUi.cOff[i+1]) delete dvUi.cOff[i+1]; else dvUi.cOff[i+1]=true; renderDvory();}); row.appendChild(b);});
+   box.appendChild(row); root.appendChild(box);}
+  root.appendChild(dvPicker());
   const info=el('p','note'); info.id='dvInfo'; root.appendChild(info);
   const wrap=el('div','dvwrap'), tb=el('table','dvt'); wrap.appendChild(tb); root.appendChild(wrap);
   const chars=dvChars(), th=el('thead'), hr=el('tr');
   const addTh=(txt,cls,title,color)=>{const t=el('th',cls||''); t.textContent=txt; if(title) t.title=title; if(color){t.style.borderBottom='4px solid '+colorOf(color);} hr.appendChild(t);};
-  addTh('Двор','dvname'); dvory.cities.forEach(n=>addTh(n,'dvcol'));
+  addTh('Двор','dvname'); dvory.cities.forEach((n,i)=>{if(!dvUi.cOff[i+1]) addTh(n,'dvcol');});
   chars.forEach(c=>addTh(c.name,'dvcol dvch',nickOf(c.color),c.color)); addTh('Организация','dvorg');
   th.appendChild(hr); tb.appendChild(th); const tbody=el('tbody'); tbody.id='dvTbody'; tb.appendChild(tbody);
   dvRows();
@@ -3669,7 +3678,7 @@ function dvRows(){
     const ed=el('button','dvq dved'); ed.type='button'; ed.innerHTML=ICON.edit; ed.title='Изменить'; ed.addEventListener('click',()=>dvEditModal(d)); nm.appendChild(ed);
     if(d.h&&dvUi.open[d.id]) nm.appendChild(elt('div','dvh',d.h));
     tr.appendChild(nm);
-    for(let i=1;i<=5;i++) tr.appendChild(dvCell(d,'c',i));
+    for(let i=1;i<=5;i++) if(!dvUi.cOff[i]) tr.appendChild(dvCell(d,'c',i));
     chars.forEach(c=>tr.appendChild(dvCell(d,'p',c.key)));
     const o=el('td','dvorg'); const inp=el('input'); inp.type='text'; inp.maxLength=200; inp.value=d.org; inp.addEventListener('change',()=>dvSet(d.id,'org',inp.value.trim())); o.appendChild(inp); tr.appendChild(o);
     tbody.appendChild(tr);
