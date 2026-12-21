@@ -666,6 +666,29 @@ button.ck-b:hover{background:var(--surface-2)}
 .dvt th.dvname{z-index:3;background:var(--surface-2)}
 .dvt .dvfirstch{border-left:4px solid var(--fg)}
 .dvq{width:26px;height:26px;border-radius:6px;font-size:14px}
+.dvfb{position:relative;margin:8px 0}
+.dvfrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.dvfrow input{flex:1 1 180px;min-width:140px;border:0;outline:0;background:transparent;color:var(--fg);font-size:14px;padding:4px}
+.dvchips{display:contents}
+.dvfc{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px}
+.dvfx{border:0;background:transparent;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.dvfall{color:var(--muted);font-size:12px;text-decoration:underline}
+.dvsug{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:2px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25);max-height:300px;overflow:auto}
+.dvsug[hidden]{display:none}
+.dvsi{padding:8px 12px;cursor:pointer;font-size:14px}.dvsi:hover{background:var(--surface-2)}.dvsi.none{color:var(--muted);cursor:default}
+.btl{font-size:14px;color:var(--fg);margin:2px 0}
+.btcourt{margin:6px 0 10px;padding-left:10px;border-left:3px solid var(--line)}
+.btch{font-size:15px;color:var(--fg)}
+.btpl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px}
+.btp{font-size:15px;font-weight:600}
+.btp.g{color:#1B8F4B}.btp.r{color:#D6363B}.btp.n{color:var(--fg);font-weight:400}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btp.g{color:#4CC37F}:root:not([data-theme="light"]) .btp.r{color:#FF6B6F}}
+:root[data-theme="dark"] .btp.g{color:#4CC37F}:root[data-theme="dark"] .btp.r{color:#FF6B6F}
+.btgrid{display:flex;flex-direction:column;gap:10px}
+.btrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;align-items:start}
+.btcol{min-width:0}.btcap{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--fg);margin-bottom:4px}
+.btC{text-align:center}.btmn{font-size:16px;font-weight:700}
+@media (max-width:720px){.btrow{grid-template-columns:1fr}.btC{order:-1;text-align:left}}
 </style>
 </head>
 <body>
@@ -3545,7 +3568,7 @@ function itemCard(x){
 /* ---------- справочник дворов (только мастер): dvory/{id}={n,h,org,c:{1..5:1красный|2зелёный},p:{цвет_персонаж:1серый|2красный|3зелёный}}, dvcfg/cities/{1..5} ---------- */
 const DV_CITIES=['Мордо','Либаон','Город 3','Город 4','Город 5'];
 let dvory={list:[],cities:DV_CITIES.slice()};
-const dvUi={cOff:{},dOff:{},dOpen:false,q:'',open:{}};
+const dvUi={cOff:{},f:[],open:{}};
 function parseDvory(m){
   const D=(m&&m.dvory&&typeof m.dvory==='object')?m.dvory:{}, C=(m&&m.dvcfg&&m.dvcfg.cities)||{};
   const cities=DV_CITIES.map((d,i)=>{const v=C[i+1]; return (typeof v==='string'&&v.trim())?v.slice(0,30):d;});
@@ -3630,33 +3653,51 @@ function dvCell(d,kind,key,chars,first){
   td.appendChild(b); return td;
 }
 function dvShown(){
-  const q=dvUi.q.trim().toLowerCase(), cs=[1,2,3,4,5].filter(i=>!dvUi.cOff[i]), allC=cs.length===5;
+  const cs=[1,2,3,4,5].filter(i=>!dvUi.cOff[i]), allC=cs.length===5, F=dvUi.f;
   return dvory.list.filter(d=>{
-    if(dvUi.dOff[d.id]) return false;
-    if(q&&d.n.toLowerCase().indexOf(q)<0) return false;
+    if(F.length&&!F.some(x=>x.k==='c'?x.id===d.id:d.t===x.v)) return false;
     if(!allC&&!cs.some(i=>d.c[i])) return false;
     return true;
   });
 }
-function dvPicker(){
-  const wrap=el('div','dvpick'), btn=el('button','btn dvpbtn'); btn.type='button';
-  const label=()=>{const on=dvory.list.filter(d=>!dvUi.dOff[d.id]).length; btn.textContent='Дворы: '+(on===dvory.list.length?'все':on+' из '+dvory.list.length)+' ▾';};
-  label(); wrap.appendChild(btn);
-  const pn=el('div','dvpanel'); pn.hidden=!dvUi.dOpen; wrap.appendChild(pn);
-  const q=el('input'); q.type='search'; q.placeholder='Найти двор'; q.dataset.keep='1'; pn.appendChild(q);
-  const hb=el('div','dvbar'), lst=el('div','dvplist'); const cbs=[];
-  const sync=()=>{cbs.forEach(([cb,d])=>{cb.checked=!dvUi.dOff[d.id];}); label(); dvRows();};
-  hb.appendChild(lbtn('Все','',()=>{dvUi.dOff={}; sync();})); hb.appendChild(lbtn('Снять все','',()=>{dvory.list.forEach(d=>{dvUi.dOff[d.id]=true;}); sync();}));
-  pn.appendChild(hb); pn.appendChild(lst);
-  dvory.list.forEach(d=>{const lb=el('label','dvlab'); lb.dataset.n=d.n.toLowerCase(); const cb=el('input'); cb.type='checkbox'; cb.checked=!dvUi.dOff[d.id]; cb.dataset.keep='1';
-    cb.addEventListener('change',()=>{if(cb.checked) delete dvUi.dOff[d.id]; else dvUi.dOff[d.id]=true; label(); dvRows();});
-    lb.appendChild(cb); lb.appendChild(document.createTextNode(' '+(d.t?DV_ROM[d.t]+' ':'')+d.n)); lst.appendChild(lb); cbs.push([cb,d]);});
-  q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase(); lst.querySelectorAll('label').forEach(l=>{l.hidden=!!s&&l.dataset.n.indexOf(s)<0;});});
-  btn.addEventListener('click',e=>{e.stopPropagation(); dvUi.dOpen=!dvUi.dOpen; pn.hidden=!dvUi.dOpen; if(dvUi.dOpen) q.focus();});
-  pn.addEventListener('click',e=>e.stopPropagation());
-  return wrap;
+/* строка фильтров: до 7 фильтров, двор по названию (подсказки по мере ввода) или тир (1-5 или I-V); подходит двор, который совпал с любым фильтром */
+const DV_MAXF=7;
+function dvTierParse(s){
+  s=s.trim().toLowerCase().replace(/^тир\s*/,''); if(!s) return 0;
+  const m={'1':1,'2':2,'3':3,'4':4,'5':5,'i':1,'ii':2,'iii':3,'iv':4,'v':5,'і':1,'іі':2,'ііі':3,'ⅰ':1,'ⅱ':2,'ⅲ':3,'ⅳ':4,'ⅴ':5};
+  return m[s]||0;
 }
-document.addEventListener('click',()=>{const pn=document.querySelector('.dvpanel'); if(pn&&!pn.hidden){dvUi.dOpen=false; pn.hidden=true;}});
+function dvFilterBar(){
+  const wrap=el('div','dvfb'), chips=el('div','dvchips'), inp=el('input'), box=el('div','dvsug');
+  inp.type='text'; inp.autocomplete='off'; inp.dataset.keep='1'; box.hidden=true;
+  const row=el('div','dvfrow'); row.appendChild(chips); row.appendChild(inp); wrap.appendChild(row); wrap.appendChild(box);
+  let sug=[];
+  const full=()=>dvUi.f.length>=DV_MAXF;
+  const refresh=()=>{
+    chips.textContent='';
+    dvUi.f.forEach((x,i)=>{const c=el('span','dvfc'); const d=x.k==='c'?dvory.list.find(y=>y.id===x.id):null;
+      c.appendChild(document.createTextNode(x.k==='c'?(d?(d.t?DV_ROM[d.t]+' ':'')+d.n:'?'):'Тир '+DV_ROM[x.v]));
+      const r=el('button','dvfx'); r.type='button'; r.textContent='×'; r.title='Убрать'; r.addEventListener('click',()=>{dvUi.f.splice(i,1); refresh(); dvRows();}); c.appendChild(r); chips.appendChild(c);});
+    inp.disabled=full(); inp.placeholder=full()?'Максимум '+DV_MAXF+' фильтров':(dvUi.f.length?'Ещё двор или тир…':'Двор или тир (1–5, I–V)…');
+    if(dvUi.f.length){const cl=el('button','dvfx dvfall'); cl.type='button'; cl.textContent='Сбросить'; cl.addEventListener('click',()=>{dvUi.f=[]; refresh(); dvRows();}); chips.appendChild(cl);}
+  };
+  const add=x=>{if(full()) return; if(!dvUi.f.some(y=>y.k===x.k&&(x.k==='c'?y.id===x.id:y.v===x.v))) dvUi.f.push(x); inp.value=''; box.hidden=true; refresh(); dvRows(); inp.focus();};
+  const calc=()=>{
+    const s=inp.value.trim().toLowerCase(); sug=[]; box.textContent='';
+    if(!s){box.hidden=true; return;}
+    const t=dvTierParse(s); if(t&&!dvUi.f.some(y=>y.k==='t'&&y.v===t)) sug.push({k:'t',v:t,l:'Тир '+DV_ROM[t]});
+    const used=new Set(dvUi.f.filter(y=>y.k==='c').map(y=>y.id));
+    const ok=dvory.list.filter(d=>!used.has(d.id)), pre=ok.filter(d=>d.n.toLowerCase().startsWith(s)), inc=ok.filter(d=>!d.n.toLowerCase().startsWith(s)&&d.n.toLowerCase().indexOf(s)>=0);
+    pre.concat(inc).slice(0,8).forEach(d=>sug.push({k:'c',id:d.id,l:(d.t?DV_ROM[d.t]+' ':'')+d.n}));
+    if(!sug.length){box.appendChild(elt('div','dvsi none','Ничего не найдено')); box.hidden=false; return;}
+    sug.forEach(x=>{const it=el('div','dvsi'); it.textContent=x.l; it.addEventListener('mousedown',e=>{e.preventDefault(); add(x);}); box.appendChild(it);});
+    box.hidden=false;
+  };
+  inp.addEventListener('input',calc);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); if(sug[0]) add(sug[0]);} else if(e.key==='Escape'){box.hidden=true;} else if(e.key==='Backspace'&&!inp.value&&dvUi.f.length){dvUi.f.pop(); refresh(); dvRows();}});
+  inp.addEventListener('blur',()=>{setTimeout(()=>{box.hidden=true;},120);});
+  refresh(); return wrap;
+}
 function renderDvorySafe(){
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('#tab-dvory')&&a.tagName==='INPUT'&&a.dataset.keep!=='1'){dvPending=true;return;}
@@ -3669,13 +3710,13 @@ function renderDvory(){
   dvTabVis();
   if(!isMaster()){root.appendChild(elt('p','note','Вкладка только для мастера.')); return;}
   const bar=el('div','dvbar');
-  bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Список названий…','',dvListModal)); const sq=el('input'); sq.type='search'; sq.placeholder='Поиск по названию'; sq.value=dvUi.q; sq.dataset.keep='1'; sq.addEventListener('input',()=>{dvUi.q=sq.value; dvRows();}); bar.appendChild(sq); bar.appendChild(lbtn('Города…','',dvCitiesModal));
+  bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Список названий…','',dvListModal));bar.appendChild(lbtn('Города…','',dvCitiesModal));
   root.appendChild(bar);
   {const box=el('div','dvgrp'), hd=el('div','dvbar'); hd.appendChild(elt('b','','Города'));
    hd.appendChild(lbtn('Выбрать все','',()=>{dvUi.cOff={}; renderDvory();})); hd.appendChild(lbtn('Снять все','',()=>{[1,2,3,4,5].forEach(i=>{dvUi.cOff[i]=true;}); renderDvory();})); box.appendChild(hd);
    const row=el('div','dvbar'); dvory.cities.forEach((n,i)=>{const b=el('button','dvchip'+(dvUi.cOff[i+1]?'':' on')); b.type='button'; b.textContent=n; b.addEventListener('click',()=>{if(dvUi.cOff[i+1]) delete dvUi.cOff[i+1]; else dvUi.cOff[i+1]=true; renderDvory();}); row.appendChild(b);});
    box.appendChild(row); root.appendChild(box);}
-  root.appendChild(dvPicker());
+  root.appendChild(dvFilterBar());
   const info=el('p','note'); info.id='dvInfo'; root.appendChild(info);
   const wrap=el('div','dvwrap'), tb=el('table','dvt'); wrap.appendChild(tb); root.appendChild(wrap);
   const chars=dvChars(), th=el('thead'), hr=el('tr');
@@ -3738,14 +3779,14 @@ async function btPrepare(){
       const net=pos-neg; mobs.push({i:num,cr:r.c.t,pl:4*Math.max(1,r.c.ml),st:'',neg,pos,net,adv:btAdv(net),lv,items});
     }
     const pick=async k=>{const o=[]; for(let i=0;i<k;i++) o.push(dvory.list[await int(dvory.list.length)].id); return o;};
-    const al=await pick(mobs.reduce((a,m)=>a+m.neg,0)), en=await pick(mobs.reduce((a,m)=>a+m.pos,0));
     const side=ids=>{const c={}; ids.forEach(id=>{c[id]=(c[id]||0)+1;}); return Object.entries(c).map(([id,n])=>{const d=dvory.list.find(x=>x.id===id)||{n:'?',p:{}};
       return {id,n:d.n,k:n,p:Object.assign({},d.p)};});};
+    for(const m of mobs){ m.al=side(await pick(m.neg)); m.en=side(await pick(m.pos)); }
     const tot=mobs.reduce((a,m)=>a+m.net,0), plan=mobs.reduce((a,m)=>a+m.pl,0), real=mobs.reduce((a,m)=>a+m.lv,0);
     const side_adv=Math.abs(tot)>3?Math.floor(Math.abs(tot)/3):0;
-    const b={ts:Date.now(),pi:p.pi,s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',al:side(al),en:side(en),mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
+    const b={ts:Date.now(),pi:p.pi,s,plan,real,tot,adv:side_adv,who:tot<0?'pl':'en',mobs,chars:dvChars().map(c=>({key:c.key,name:c.name,color:c.color}))};
     const u={battle:JSON.stringify(b)};
-    u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n:mobs.length*4,cf,res:['Бой: мобов '+mobs.length+', союзники '+b.al.map(x=>x.n).join(', ')+'; враги '+b.en.map(x=>x.n).join(', ')]};
+    u['genlog/'+R('board/main/genlog').push().key]={ts:Date.now(),pi:p.pi,pt:p.pt,ov:p.ov,s,n:mobs.length*4,cf,res:['Бой: мобов '+mobs.length+', дворов выпало '+mobs.reduce((s,m)=>s+m.neg+m.pos,0)]};
     if(genConf) u['genconfs/'+cf]=JSON.stringify(cfg);
     await R('board/main').update(u);
     toast('Бой подготовлен. Число NIST №'+p.pi);
@@ -3768,13 +3809,13 @@ function btFinish(){
   R('board/main').update(u); toast(n?'Лут убитых мобов перенесён в таблицу лута: '+n:'Бой закончен. Убитых мобов нет, лут не перенесён.');
 }
 function btSideBlock(root,title,list,chars){
-  const box=el('div','btside'); box.appendChild(elt('h4','',title)); if(!list.length) box.appendChild(elt('p','note','нет'));
+  const box=el('div','btside'); if(title) box.appendChild(elt('h4','',title)); if(!list.length) box.appendChild(elt('div','btl','—'));
   list.forEach(x=>{
-    const row=el('div','btcourt'); row.appendChild(elt('b','',x.n)); row.appendChild(document.createTextNode(' — '+btStatus(x.k)+(x.k>1?' (×'+x.k+')':'')));
-    const by={1:[],2:[],3:[]}; (chars||[]).forEach(c=>{const v=x.p[c.key]; if(v) by[v].push(c.name+' ('+nickOf(c.color)+')');});
-    const parts=[]; [[3,'зелёный'],[2,'красный'],[1,'серый']].forEach(([v,t])=>{if(by[v].length) parts.push(t+': '+by[v].join(', '));});
-    row.appendChild(elt('div','note',parts.length?'У игроков: '+parts.join('; '):'У игроков двора нет'));
-    box.appendChild(row);
+    const row=el('div','btcourt'), hd=el('div','btch'); hd.appendChild(elt('b','',x.n)); hd.appendChild(document.createTextNode(' — '+btStatus(x.k)+(x.k>1?' (×'+x.k+')':''))); row.appendChild(hd);
+    const pl=el('div','btpl'); let any=false;
+    (chars||[]).forEach(c=>{const v=x.p[c.key]; if(!v) return; any=true; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color); pl.appendChild(s);});
+    if(!any) pl.appendChild(elt('span','btp n','ни у кого нет'));
+    row.appendChild(pl); box.appendChild(row);
   });
   root.appendChild(box);
 }
@@ -3805,21 +3846,30 @@ function renderBattle(){
   }
   const card=el('div','lcard'); card.appendChild(elt('h3','','Отчёт'));
   const diff=b.real-b.plan;
-  card.appendChild(elt('p','','1. Запланированный ИЛВЛ: '+b.plan+', реальный: '+b.real+' (разница '+btStr(diff)+'). '+(b.adv?'В бою имеет преимущества '+(b.who==='pl'?'сторона игроков':'сторона врагов')+': '+b.adv+' (итог мутаций '+btStr(b.tot)+').':'Преимуществ у сторон нет (итог мутаций '+btStr(b.tot)+').')));
+  card.appendChild(elt('p','btl','1. Запланированный ИЛВЛ: '+b.plan+', реальный: '+b.real+' (разница '+btStr(diff)+'). '+(b.adv?'В бою имеет преимущества '+(b.who==='pl'?'сторона игроков':'сторона врагов')+': ×'+b.adv+' [список преимуществ будет позже] (итог мутаций '+btStr(b.tot)+').':'Преимуществ у сторон нет (итог мутаций '+btStr(b.tot)+').')));
   const st=b.mobs.filter(m=>m.adv>0);
-  card.appendChild(elt('p','','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
-  st.forEach(m=>card.appendChild(elt('div','note','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → преимуществ: '+m.adv)));
-  card.appendChild(elt('p','','3. Дворы, наблюдающие за боем:'));
-  btSideBlock(card,'Союзники',b.al,b.chars); btSideBlock(card,'Враги',b.en,b.chars);
+  card.appendChild(elt('p','btl','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
+  st.forEach(m=>card.appendChild(elt('div','btl','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → усилений: ×'+m.adv+' [список усилений будет позже]')));
+  card.appendChild(elt('p','btl','3. За боем наблюдают дворы (слева враги моба, справа его союзники):'));
+  const grid=el('div','btgrid');
+  b.mobs.forEach(m=>{
+    const row=el('div','btrow'), L=el('div','btcol btL'), C=el('div','btcol btC'), Rr=el('div','btcol btR');
+    L.appendChild(elt('div','btcap','Враги моба №'+m.i)); Rr.appendChild(elt('div','btcap','Союзники моба №'+m.i));
+    btSideBlock(L,'',m.en||[],b.chars); btSideBlock(Rr,'',m.al||[],b.chars);
+    C.appendChild(elt('div','btmn','Моб №'+m.i)); C.appendChild(elt('div','btl','ЦР '+m.cr)); C.appendChild(elt('div','btl','мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net))); if(m.adv) C.appendChild(elt('div','btl','усилен ×'+m.adv));
+    row.appendChild(L); row.appendChild(C); row.appendChild(Rr); grid.appendChild(row);
+  });
+  card.appendChild(grid);
+  card.appendChild(elt('p','btl','5. Опыт: будет позже.'));
   root.appendChild(card);
-  const mc=el('div','lcard'); mc.appendChild(elt('h3','','Мобы'));
+  const mc=el('div','lcard'); mc.appendChild(elt('h3','','4. Мобы и лут (лут скрыт)'));
   b.mobs.forEach(m=>{
     const row=el('div','btmob'+(m.st?' '+m.st:'')), h=el('div','btmh');
-    h.appendChild(elt('b','','№'+m.i+', ЦР '+m.cr)); h.appendChild(elt('span','note',' мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net)+(m.adv?', усилен ×'+m.adv:'')));
+    h.appendChild(elt('b','','№'+m.i+', ЦР '+m.cr)); h.appendChild(elt('span','btl',' мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net)+(m.adv?', усилен ×'+m.adv:'')));
     const bs=el('span','btbtn'); const bk=lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k')), be=lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'));
     bs.appendChild(bk); bs.appendChild(be); h.appendChild(bs); row.appendChild(h);
     const det=el('details','btloot'); det.appendChild(elt('summary','','Лут (скрыт, ИЛВЛ суммарно '+m.lv+')'));
-    m.items.forEach(it=>det.appendChild(elt('div','note','• '+it.gr+(it.cs?' ☠':'')+' | МЛВЛ '+it.ml+', d3: '+it.mt+' → ИЛВЛ '+it.lv)));
+    m.items.forEach(it=>det.appendChild(elt('div','btl','• '+it.gr+(it.cs?' ☠':'')+' | МЛВЛ '+it.ml+', d3: '+it.mt+' → ИЛВЛ '+it.lv)));
     row.appendChild(det); mc.appendChild(row);
   });
   const fb=el('div','dvbtns');
