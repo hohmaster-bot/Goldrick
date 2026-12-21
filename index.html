@@ -305,15 +305,23 @@ button.ck-b:hover{background:var(--surface-2)}
 .cycbadge{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font:600 16px/1 var(--font-display);letter-spacing:-.01em}
 .cycbadge.ed{cursor:pointer}.cycbadge.ed:hover{border-color:var(--accent)}
 .cycbadge input{width:64px;height:26px;font:inherit;font-size:15px}
-.shopcard{max-width:760px}
-.shophd{display:flex;align-items:center;gap:12px;margin-bottom:8px}.shophd h3{margin:0}.shopcyc{flex:1;color:var(--muted);font-size:14px}
-.shoprow{display:flex;align-items:center;gap:12px;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.shoprow .shopn{flex:1;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere}
-.shoprow a.shopn{color:var(--accent);text-decoration:none}.shoprow a.shopn:hover{text-decoration:underline}
-.shopst{font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
-.shopst.o{color:#1B8F4B;border-color:#1B8F4B}.shopst.c{color:#D6363B;border-color:#D6363B}
-.shoprow.closed .shopn{opacity:.6}
-.shopact{display:flex;gap:6px;align-items:center}
+.shopcard{max-width:900px}
+.shophd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.shophd h3{margin:0}.shopcyc{flex:1;color:var(--muted);font-size:14px;margin-left:4px}
+.shoprow{display:flex;align-items:stretch;gap:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.shopmain{flex:1;min-width:0}.shopside{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:260px;max-width:45%}
+.shopn{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+a.shopn{color:var(--accent);text-decoration:none}a.shopn:hover{text-decoration:underline}
+.shopln{font-size:14px;margin-top:3px}
+.shopbuy{display:flex;gap:6px;align-items:center;margin-top:8px}.shopbuy input{width:150px}
+.shopplate{border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.3;border:2px solid}
+.shopplate.warn{background:#FFF4D6;border-color:#E0A100;color:#7A5200}
+.shopplate.closed{background:#EEF0F3;border-color:#9AA0A6;color:#555C66}
+.shopplate.ok{background:#E6F6EC;border-color:#22A559;color:#1B7A43;font-weight:600}
+.shoprow.closed{background:#F1F2F4}.shoprow.closed .shopln,.shoprow.closed a.shopn,.shoprow.closed .shopn{color:#8A9099}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .shopplate.warn{background:#3A2F10;color:#F2C45A}:root:not([data-theme="light"]) .shopplate.closed{background:#2A2D33;color:#A0A6AF}:root:not([data-theme="light"]) .shopplate.ok{background:#12301F;color:#6FD79A}:root:not([data-theme="light"]) .shoprow.closed{background:#202226}}
+:root[data-theme="dark"] .shopplate.warn{background:#3A2F10;color:#F2C45A}:root[data-theme="dark"] .shopplate.closed{background:#2A2D33;color:#A0A6AF}:root[data-theme="dark"] .shopplate.ok{background:#12301F;color:#6FD79A}:root[data-theme="dark"] .shoprow.closed{background:#202226}
+.shopact{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media (max-width:700px){.shoprow{flex-direction:column}.shopside{width:auto;max-width:none}}
 .remind{margin-top:22px;display:grid;gap:12px;max-width:760px}
 .rem{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;background:var(--surface);padding:12px 16px}
 .rem h2{font:600 14px var(--font-display);margin:0 0 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -755,10 +763,10 @@ button.ck-b:hover{background:var(--surface-2)}
 .btbox .btpl{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 30px}
 .btbox .btpl .btp{margin:0}
 .btplbox{margin-bottom:12px}
-.btpline{font-size:14px;font-weight:600;line-height:1.5;margin:2px 0}
-.btpline.g{color:#1B8F4B}.btpline.r{color:#D6363B}.btpline.n{color:var(--muted)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btpline.g{color:#4CC37F}:root:not([data-theme="light"]) .btpline.r{color:#FF6B6F}}
-:root[data-theme="dark"] .btpline.g{color:#4CC37F}:root[data-theme="dark"] .btpline.r{color:#FF6B6F}
+.btpline{font-size:14px;line-height:1.5;margin:2px 0}.btpn{font-weight:700;color:var(--fg)}
+.btpc{font-weight:600}.btpc.g{color:#1B8F4B}.btpc.r{color:#D6363B}.btpc.n{color:#7A828E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btpc.g{color:#4CC37F}:root:not([data-theme="light"]) .btpc.r{color:#FF6B6F}}
+:root[data-theme="dark"] .btpc.g{color:#4CC37F}:root[data-theme="dark"] .btpc.r{color:#FF6B6F}
 .btbox .btp{display:inline-block;margin:0 2px;padding:0 7px;border-radius:6px;color:#fff;font-size:13px;font-weight:600}
 .btbox .btp.g{background:#1B8F4B}.btbox .btp.r{background:#D6363B}.btbox .btp.n{background:#7A828E}
 .btmut{color:var(--muted)}
@@ -4040,16 +4048,15 @@ function btFinish(){
   b.done=1; u.battle=JSON.stringify(b); btName='';
   R('board/main').update(u); toast(n?(opened?'Лут убитых мобов открыт игрокам: ':'Лут убитых мобов добавлен в таблицу лута: ')+n:'Бой закончен. Убитых мобов нет, лут не перенесён.');
 }
-/* блок «Игроки»: «Персонаж – Двор, тир, статус ×N», цвет по состоянию двора у игрока (зелёный/красный/серый); сначала самые сильные дворы; без двора имя не пишется */
-function btPlayersBox(title,list,chars){
-  const rows=[]; (list||[]).forEach(x=>(chars||[]).forEach(c=>{const v=(x.p||{})[c.key]; if(v>0) rows.push({c,x,v});}));
-  if(!rows.length) return null;
-  rows.sort((a,b)=>b.x.k-a.x.k||(b.x.t||0)-(a.x.t||0)||(b.v-a.v)||(a.c.name<b.c.name?-1:1));
-  const box=el('div','lcard btbox btplbox'); box.appendChild(elt('h4','',title));
-  rows.forEach(r=>{const ln=el('div','btpline '+(r.v===3?'g':r.v===2?'r':'n'));
-    ln.textContent=r.c.name+' – '+r.x.n+(r.x.t?', '+DV_ROM[r.x.t]:'')+', '+btStatus(r.x.k)+(r.x.k>1?' ×'+r.x.k:'');
-    ln.title=nickOf(r.c.color)+': '+['','серый','красный','зелёный'][r.v]; box.appendChild(ln);});
-  return box;
+/* блок «Игроки»: союзные и враждебные дворы считаются вместе. Строка: «Имя – Двор, Тир»: имя чёрное, двор и тир цветом состояния (серый/зелёный/красный). Порядок игроков как на «Главной», статусы (наблюдатель и т.д.) не пишутся, без двора имя не пишется */
+let btEndBox=null;
+function btPlayersBox(title,lists,chars){
+  const all={}; lists.forEach(l=>(l||[]).forEach(x=>{const o=all[x.id]||(all[x.id]=Object.assign({},x,{k:0})); o.k+=x.k;}));
+  const cs=Object.values(all).sort((a,b)=>b.k-a.k||(b.t||0)-(a.t||0)||(a.n<b.n?-1:1)), box=el('div','lcard btbox btplbox'); let n=0;
+  (chars||[]).forEach(c=>cs.forEach(x=>{const v=(x.p||{})[c.key]; if(!(v>0)) return; n++;
+    const ln=el('div','btpline'); ln.appendChild(elt('span','btpn',c.name)); ln.appendChild(document.createTextNode(' – '));
+    ln.appendChild(elt('span','btpc '+(v===3?'g':v===2?'r':'n'),x.n+(x.t?', '+DV_ROM[x.t]:''))); ln.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; box.appendChild(ln);}));
+  if(!n) return null; box.insertBefore(elt('h4','',title),box.firstChild); return box;
 }
 function btCourtBox(title,list,chars){
   if(!list||!list.length) return null;
@@ -4117,13 +4124,14 @@ function renderBattle(){
   const fc=el('div','lcard btfootc'); const fb=el('div','dvbtns');
   fb.appendChild(lbtn('Закончить бой','primary',x=>arm(x,btFinish,'Лут убитых мобов ('+b.mobs.filter(m=>m.st==='k').length+') уйдёт в таблицу лута. Бой будет закрыт.')));
   fb.appendChild(lbtn('Отменить бой','',x=>arm(x,()=>{btSave(null);},'Отменить бой? Лут не будет перенесён.')));
-  fc.appendChild(fb); cC.appendChild(fc);
+  fc.appendChild(fb); btEndBox=fc;
   /* бой, подготовленный старой версией, хранил дворы по мобам: складываем их в общий список на бой */
   const sumC=k=>{const o={}; b.mobs.forEach(m=>(m[k]||[]).forEach(x=>{if(o[x.id]) o[x.id].k+=x.k; else o[x.id]=Object.assign({},x);})); return Object.values(o);};
-  const bl=btCourtBox('Союзники игроков',b.al||sumC('al'),b.chars), br=btCourtBox('Союзники врагов',b.en||sumC('en'),b.chars);
-  const pl=btPlayersBox('Игроки',b.al||sumC('al'),b.chars), pr=btPlayersBox('Игроки',b.en||sumC('en'),b.chars);
-  if(pl) cL.appendChild(pl); if(pr) cR.appendChild(pr);
-  if(bl) cL.appendChild(bl); if(br) cR.appendChild(br);
+  const AL=b.al||sumC('al'), EN=b.en||sumC('en');
+  const bl=btCourtBox('Союзные дворы',AL,b.chars), br=btCourtBox('Враждебные дворы',EN,b.chars);
+  const pl=btPlayersBox('Игроки',[AL,EN],b.chars);
+  if(pl) cL.appendChild(pl); if(bl) cL.appendChild(bl);
+  if(btEndBox) cR.appendChild(btEndBox); if(br) cR.appendChild(br);
   page.appendChild(cL); page.appendChild(cC); page.appendChild(cR); root.appendChild(page);
 }
 function renderItems(){
@@ -5338,17 +5346,54 @@ function calCleanup(){
   Object.keys(calData).forEach(d=>{if(d<lim) R('board/main/cal/'+d).remove();});
 }
 
-/* ---------- «Шоп и Контакты»: board/main/shops/{id}={n,u,ts,used} (used = номер цикла, на котором шоп использован; снова открыт на цикле used+4) ---------- */
+/* ---------- «Шоп и Контакты»: board/main/shops/{id}={n,u,sup,cd,vol,vu,cur,pf,pt,ts}
+   cd = КД в циклах, vol = максимальный объём поставок (vu = единица, например МЗ), cur = осталось
+   pf..pt = закрытие: закрыт на циклах pf..pt-1, снова открыт на цикле pt. Игрок, купивший товар, уменьшает объём: магазин закроется со следующего цикла на cd циклов. ---------- */
 let shops=[];
-const SHOP_GAP=4;
 function parseShops(m){
   const D=(m&&m.shops&&typeof m.shops==='object')?m.shops:{};
-  return Object.entries(D).filter(([k,v])=>v&&typeof v==='object').map(([id,v])=>{const u=numOrNull(v.used);
-    return {id,n:String(v.n||'').slice(0,80),u:String(v.u||'').slice(0,500),ts:numOrNull(v.ts)||0,used:(u!==null&&u>=0)?Math.floor(u):null};})
+  const nn=v=>{const x=numOrNull(v); return (x!==null&&x>=0)?Math.floor(x):null;};
+  return Object.entries(D).filter(([k,v])=>v&&typeof v==='object').map(([id,v])=>{
+    let pf=nn(v.pf), pt=nn(v.pt); const used=nn(v.used); if(pf===null&&used!==null){pf=used+1; pt=used+4;}
+    return {id,n:String(v.n||'').slice(0,80),u:String(v.u||'').slice(0,500),sup:String(v.sup||'').slice(0,200),cd:Math.max(1,nn(v.cd)||4),
+      vol:nn(v.vol),vu:String(v.vu||'').slice(0,12),cur:nn(v.cur),pf,pt:(pf!==null&&pt===null)?pf:pt,ts:numOrNull(v.ts)||0};})
     .sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
 }
-const shopClosed=s=>s.used!==null&&cyc.n<s.used+SHOP_GAP;
+/* состояние: closed — закрыт сейчас; warn — закроется в следующем цикле; open — открыт */
+function shopSt(s){
+  if(s.pf!==null&&cyc.n>=s.pf&&cyc.n<s.pt) return {k:'closed',to:s.pt};
+  if(s.pf!==null&&s.pf===cyc.n+1) return {k:'warn',to:s.pt};
+  return {k:'open'};
+}
+const shopCur=s=>{if(s.vol===null) return null; if(s.pf!==null&&cyc.n>=s.pt) return s.vol; return Math.min(s.vol,s.cur===null?s.vol:s.cur);};
+const plCyc=n=>n+' '+((n%10===1&&n%100!==11)?'цикл':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?'цикла':'циклов');
 function shopUrl(u){u=String(u||'').trim(); if(!u) return ''; if(!/^[a-z][a-z0-9+.-]*:/i.test(u)) u='https://'+u; return /^https?:\/\//i.test(u)?u:'';}
+/* меняет магазин одной транзакцией, чтобы одновременные покупки не затирали друг друга */
+function shopTx(id,fn){ if(!db) return; R('board/main/shops/'+id).transaction(c=>{ if(!c||typeof c!=='object') return c; const x=fn(c); return x===undefined?undefined:x; }); }
+function shopBuy(s,amount){
+  const a=Math.floor(amount); if(!(a>0)){toast('Введите, на сколько купили');return;}
+  const st=shopSt(s); if(st.k==='closed'){toast('Магазин закрыт');return;}
+  shopTx(s.id,c=>{
+    const vol=numOrNull(c.vol); if(vol===null) return undefined;
+    const pf=numOrNull(c.pf), pt=numOrNull(c.pt), cd=Math.max(1,numOrNull(c.cd)||4), n=cyc.n;
+    const ended=pf!==null&&n>=pt; let cur=ended||numOrNull(c.cur)===null?vol:Math.min(vol,numOrNull(c.cur));
+    cur=Math.max(0,cur-a); c.cur=cur;
+    if(pf===null||ended||pf>n+1){ c.pf=n+1; c.pt=n+cd; delete c.used; }
+    return c;});
+  toast('Объём уменьшен на '+a+'. Магазин закроется в следующем цикле.');
+}
+function shopClose(s,fromNow){
+  if(!isMaster()||!db) return;
+  if(!fromNow){ shopTx(s.id,c=>{c.pf=cyc.n+1; c.pt=cyc.n+Math.max(1,numOrNull(c.cd)||4); delete c.used; return c;}); toast('«'+s.n+'» закроется со следующего цикла'); return; }
+  openModal((m,close)=>{
+    m.innerHTML='<h3>Экстренное закрытие</h3><p class="note">«'+esc(s.n)+'» закроется с этого цикла ('+cyc.n+'). Когда откроется снова?</p>';
+    const i=el('input'); i.type='number'; i.min=cyc.n+1; i.max=9999; i.value=cyc.n+s.cd; i.style.width='90px'; const r=el('div','dvfld'); r.appendChild(elt('span','','Откроется на цикле')); r.appendChild(i); m.appendChild(r);
+    const row=el('div','dvbtns'); row.appendChild(lbtn('Закрыть','primary',()=>{const to=parseInt(i.value,10); if(!(to>cyc.n&&to<=9999)){toast('Номер цикла должен быть больше текущего ('+cyc.n+')');return;}
+      shopTx(s.id,c=>{c.pf=cyc.n; c.pt=to; delete c.used; return c;}); close(); toast('«'+s.n+'» закрыт, откроется на цикле '+to);}));
+    row.appendChild(lbtn('Отмена','',close)); m.appendChild(row); setTimeout(()=>i.focus(),30);
+  });
+}
+function shopReactivate(s){ if(!isMaster()||!db) return; shopTx(s.id,c=>{delete c.pf; delete c.pt; delete c.used; delete c.cur; return c;}); toast('«'+s.n+'» снова активен, объём восстановлен'); }
 let shopPending=false;
 function renderShopSafe(){
   const a=document.activeElement;
@@ -5359,40 +5404,67 @@ function renderShop(){
   shopPending=false;
   const root=document.getElementById('shopBody'); if(!root) return; root.textContent='';
   const master=isMaster(), card=el('div','lcard shopcard');
-  const hd=el('div','shophd'); hd.appendChild(elt('h3','','Шопы')); hd.appendChild(elt('span','shopcyc','Сейчас цикл '+cyc.n));
-  if(master) hd.appendChild(lbtn('+ Шоп','primary',()=>shopModal(null)));
+  const hd=el('div','shophd'); hd.appendChild(elt('h3','','Шопы'));
+  const sc=elt('span','shopcyc','Сейчас цикл '+cyc.n); hd.appendChild(sc);
+  if(master){
+    const step=d=>()=>{if(!db) return; const v=Math.max(0,cyc.n+d); cyc.n=v; R('board/main/cyclen').set(v); renderShop(); cycBadgeDraw();};
+    hd.appendChild(lbtn('−','',step(-1))); hd.appendChild(lbtn('+','',step(1)));
+    hd.appendChild(lbtn('+ Шоп','primary',()=>shopModal(null)));
+  }
   card.appendChild(hd);
   if(!shops.length) card.appendChild(elt('p','note',master?'Шопов пока нет. Нажмите «+ Шоп».':'Мастер ещё не добавил шопы.'));
-  const L=shops.slice().sort((a,b)=>(shopClosed(a)?1:0)-(shopClosed(b)?1:0)||a.ts-b.ts);
-  L.forEach(s=>{
-    const closed=shopClosed(s), row=el('div','shoprow'+(closed?' closed':''));
+  const rank=s=>({open:0,warn:0,closed:1})[shopSt(s).k];
+  shops.slice().sort((a,b)=>rank(a)-rank(b)||a.ts-b.ts).forEach(s=>{
+    const st=shopSt(s), row=el('div','shoprow '+st.k), main=el('div','shopmain');
     const url=shopUrl(s.u), nm=url?el('a','shopn'):el('span','shopn'); nm.textContent=s.n||'Без названия';
     if(url){nm.href=url; nm.target='_blank'; nm.rel='noopener noreferrer';}
-    row.appendChild(nm);
-    row.appendChild(elt('span','shopst'+(closed?' c':' o'),closed?'Закрыт, откроется на цикле '+(s.used+SHOP_GAP):'Доступен'));
-    if(master){
-      const act=el('span','shopact');
-      if(closed) act.appendChild(lbtn('Открыть','',()=>{R('board/main/shops/'+s.id+'/used').set(null);}));
-      else act.appendChild(lbtn('Использован','',()=>{R('board/main/shops/'+s.id+'/used').set(cyc.n); toast('«'+s.n+'» использован на цикле '+cyc.n+', откроется на цикле '+(cyc.n+SHOP_GAP));}));
-      const ed=el('button','dvq'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>shopModal(s)); act.appendChild(ed);
-      row.appendChild(act);
+    main.appendChild(nm);
+    if(s.sup) main.appendChild(elt('div','shopln','Поставщики: '+s.sup));
+    main.appendChild(elt('div','shopln','КД магазина: '+plCyc(s.cd)));
+    const cur=shopCur(s);
+    if(s.vol!==null) main.appendChild(elt('div','shopln','Объем поставок: '+(cur!==null&&cur!==s.vol?cur+' из '+s.vol:s.vol)+(s.vu?' '+s.vu:'')));
+    if(st.k==='open'&&s.vol!==null&&s.vol>0&&!master&&me.role==='player'){
+      const f=el('div','shopbuy'); const i=el('input'); i.type='number'; i.min=1; i.placeholder='на сколько купили'; i.setAttribute('aria-label','На сколько купили'); f.appendChild(i);
+      const bb=lbtn('Купили','',()=>shopBuy(s,parseInt(i.value,10))); f.appendChild(bb); i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); bb.click();}});
+      main.appendChild(f);
     }
-    card.appendChild(row);
+    if(st.k==='open'&&s.vol!==null&&s.vol>0&&master){
+      const f=el('div','shopbuy'); const i=el('input'); i.type='number'; i.min=1; i.placeholder='списать объём'; f.appendChild(i); f.appendChild(lbtn('Списать','',()=>shopBuy(s,parseInt(i.value,10)))); main.appendChild(f);
+    }
+    row.appendChild(main);
+    const side=el('div','shopside');
+    if(st.k==='warn') side.appendChild(elt('div','shopplate warn','⚠ Закроется в следующем цикле. Откроется на цикле '+st.to));
+    else if(st.k==='closed') side.appendChild(elt('div','shopplate closed','Закрыт. Откроется на цикле '+st.to));
+    else side.appendChild(elt('div','shopplate ok','Открыт'));
+    if(master){
+      const act=el('div','shopact');
+      if(st.k!=='closed'&&st.k!=='warn') act.appendChild(lbtn('Закрыть со след. цикла','',()=>shopClose(s,false)));
+      if(st.k!=='closed') act.appendChild(lbtn('Закрыть сейчас','',()=>shopClose(s,true)));
+      if(s.pf!==null||s.cur!==null) act.appendChild(lbtn('Активировать','',()=>shopReactivate(s)));
+      const ed=el('button','dvq'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>shopModal(s)); act.appendChild(ed);
+      side.appendChild(act);
+    }
+    row.appendChild(side); card.appendChild(row);
   });
-  card.appendChild(elt('p','note','Шоп закрывается, когда мастер отметил «Использован»: на цикле X он закрыт и снова откроется на цикле X+'+SHOP_GAP+'. Пока мастер не отметил, шоп открыт.'));
+  card.appendChild(elt('p','note','Игроки пишут, на сколько купили. Если объём уменьшился, магазин закрывается со следующего цикла на время КД. Ссылка работает всегда, закрытый магазин серый. Текущий цикл — на «Главной».'));
   root.appendChild(card);
 }
 function shopModal(s){
   if(!isMaster()||!db) return;
   openModal((m,close)=>{
     m.innerHTML='<h3>'+(s?'Шоп':'Новый шоп')+'</h3>';
-    const n=el('input'); n.type='text'; n.maxLength=80; n.value=s?s.n:''; n.placeholder='Название'; n.style.cssText='width:100%;margin:6px 0';
-    const u=el('input'); u.type='text'; u.maxLength=500; u.value=s?s.u:''; u.placeholder='Ссылка (https://…)'; u.style.cssText='width:100%;margin:6px 0';
-    m.appendChild(elt('div','note','1. Название')); m.appendChild(n); m.appendChild(elt('div','note','2. Ссылка')); m.appendChild(u);
+    const f=(lab,val,ph,type,w)=>{m.appendChild(elt('div','note',lab)); const i=el('input'); i.type=type||'text'; i.value=val; i.placeholder=ph||''; i.style.cssText='width:'+(w||'100%')+';margin:4px 0 6px'; if(type==='number') i.min=0; m.appendChild(i); return i;};
+    const n=f('1. Название магазина',s?s.n:'','Магазин святого престола'); n.maxLength=80;
+    const u=f('2. Ссылка',s?s.u:'','https://…'); u.maxLength=500;
+    const sp=f('3. Поставщики (через запятую)',s?s.sup:'','Мариабель, Рина, Венна'); sp.maxLength=200;
+    const cd=f('4. КД магазина, циклов',s?s.cd:4,'4','number','120px');
+    const vo=f('5. Объем поставок (максимальный)',s&&s.vol!==null?s.vol:'','80','number','120px');
+    const vu=f('6. Единица объёма',s?s.vu:'МЗ','МЗ','text','120px'); vu.maxLength=12;
     const row=el('div','dvbtns');
     row.appendChild(lbtn(s?'Сохранить':'Добавить','primary',()=>{const nm=n.value.trim(); if(!nm){toast('Нужно название');n.focus();return;}
       const lk=u.value.trim(); if(lk&&!shopUrl(lk)){toast('Ссылка должна начинаться с http:// или https://');return;}
-      if(s) R('board/main/shops/'+s.id).update({n:nm,u:lk||null}); else {const id=R('board/main/shops').push().key; R('board/main/shops/'+id).set({n:nm,u:lk||null,ts:Date.now()});}
+      const c=Math.max(1,parseInt(cd.value,10)||4), v=parseInt(vo.value,10), o={n:nm,u:lk||null,sup:sp.value.trim()||null,cd:c,vol:(v>=0)?v:null,vu:vu.value.trim()||null};
+      if(s) R('board/main/shops/'+s.id).update(o); else {const id=R('board/main/shops').push().key; o.ts=Date.now(); R('board/main/shops/'+id).set(o);}
       close();}));
     if(s) row.appendChild(lbtn('Удалить','',b=>arm(b,()=>{R('board/main/shops/'+s.id).remove(); close(); toast('Шоп удалён');},'Удалить шоп «'+s.n+'»?')));
     row.appendChild(lbtn('Отмена','',close)); m.appendChild(row); setTimeout(()=>n.focus(),30);
