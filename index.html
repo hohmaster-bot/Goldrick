@@ -3888,7 +3888,7 @@ function btFinish(){
 function btCourtBox(title,list,chars){
   if(!list||!list.length) return null;
   const box=el('div','lcard btbox'); box.appendChild(elt('h4','',title));
-  const shown=list.filter(x=>Object.keys(x.p||{}).length).sort((a,b)=>b.k-a.k), hid=list.length-shown.length;
+  const shown=list.slice().sort((a,b)=>b.k-a.k);
   shown.forEach(x=>{
     const row=el('div','btcourt');
     row.appendChild(elt('b','',x.n)); if(x.t) row.appendChild(elt('span','btt',' '+DV_ROM[x.t])); row.appendChild(elt('span','bts',' · '+btStatus(x.k)+(x.k>1?' ×'+x.k:'')));
@@ -3897,11 +3897,9 @@ function btCourtBox(title,list,chars){
       const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(dd)); row.appendChild(document.createTextNode(' ')); row.appendChild(bk);
       const ed=el('button','dvq dved'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>dvEditModal(dd)); row.appendChild(ed);
     }
-    (chars||[]).filter(c=>x.p[c.key]>0).forEach(c=>{const v=x.p[c.key]; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; row.appendChild(document.createTextNode(' ')); row.appendChild(s);});
+    (chars||[]).filter(c=>(x.p||{})[c.key]>0).forEach(c=>{const v=x.p[c.key]; const s=elt('span','btp '+(v===3?'g':v===2?'r':'n'),c.name); s.title=nickOf(c.color)+': '+['','серый','красный','зелёный'][v]; row.appendChild(document.createTextNode(' ')); row.appendChild(s);});
     box.appendChild(row);
   });
-  if(!shown.length) box.appendChild(elt('div','btl','Выпавших дворов, которые есть у игроков, нет.'));
-  if(hid>0&&shown.length) box.appendChild(elt('div','btl btmut','Дворов без игроков: '+hid+' (не показаны)'));
   return box;
 }
 function renderBattleSafe(){
