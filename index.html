@@ -707,6 +707,9 @@ button.ck-b:hover{background:var(--surface-2)}
 .btt{font-weight:700}.bts{color:var(--fg)}
 .btgrid .btbtn2{margin:4px 0}.btgrid .btmn{font-size:15px}
 #battleBody .lcard{margin-bottom:6px}
+.btgrid .btcol.btnone{border:0!important;background:transparent!important;padding:0!important;min-height:0!important}
+.btgrid .btH{font-size:13px;font-weight:700;color:var(--fg);align-self:end;padding:0 4px!important}
+@media (max-width:900px){.btrowh{display:none!important}}
 </style>
 </head>
 <body>
@@ -3889,12 +3892,15 @@ function renderBattle(){
   const st=b.mobs.filter(m=>m.adv>0);
   card.appendChild(elt('p','btl','2. '+(st.length?'Усиленные мобы:':'Усиленных мобов нет.')));
   st.forEach(m=>card.appendChild(elt('div','btl','Моб №'+m.i+' (ЦР '+m.cr+'): мутации −'+m.neg+' / +'+m.pos+', итог '+btStr(m.net)+' → усилений: ×'+m.adv+' [список усилений будет позже]')));
-  card.appendChild(elt('p','btl','3–4. Мобы. Слева враги моба (дворы, союзные игрокам), справа союзники моба (дворы, союзные врагам). Игроки показаны, если двор у них зелёный или красный. Лут скрыт, раскрывается по клику.'));
+  card.appendChild(elt('p','btl','3–4. Мобы. Лут скрыт, раскрывается по клику.'));
   const grid=el('div','btgrid');
+  {const hr=el('div','btrow btrowh'), hl=el('div','btcol btnone btH'), hc=el('div','btcol btnone'), hrr=el('div','btcol btnone btH');
+   hl.textContent='Враги моба (дворы, союзные игрокам)'; hrr.textContent='Союзники моба (дворы, союзные врагам)';
+   hr.appendChild(hl); hr.appendChild(hc); hr.appendChild(hrr); grid.appendChild(hr);}
   b.mobs.forEach(m=>{
     const row=el('div','btrow'+(m.st?' '+m.st:'')), L=el('div','btcol btL'), C=el('div','btcol btC'), Rr=el('div','btcol btR');
-    L.appendChild(elt('div','btcap','Враги моба №'+m.i)); Rr.appendChild(elt('div','btcap','Союзники моба №'+m.i));
-    btSideBlock(L,'',m.en||[],b.chars); btSideBlock(Rr,'',m.al||[],b.chars);
+    if((m.en||[]).length){ L.appendChild(elt('div','btcap','Враги моба №'+m.i)); btSideBlock(L,'',m.en,b.chars); } else L.classList.add('btnone');
+    if((m.al||[]).length){ Rr.appendChild(elt('div','btcap','Союзники моба №'+m.i)); btSideBlock(Rr,'',m.al,b.chars); } else Rr.classList.add('btnone');
     C.appendChild(elt('div','btmn','Моб №'+m.i)); C.appendChild(elt('div','btl','ЦР '+m.cr)); C.appendChild(elt('div','btl','мутации −'+m.neg+' / +'+m.pos+' = '+btStr(m.net))); if(m.adv) C.appendChild(elt('div','btl','усилен ×'+m.adv+' [список усилений будет позже]'));
     const bs=el('div','btbtn2'); bs.appendChild(lbtn('Убит',m.st==='k'?'primary':'',()=>btMark(m.i,'k'))); bs.appendChild(lbtn('Сбежал',m.st==='e'?'primary':'',()=>btMark(m.i,'e'))); C.appendChild(bs);
     const det=el('details','btloot'); det.appendChild(elt('summary','','Лут (скрыт, ИЛВЛ суммарно '+m.lv+')'));
