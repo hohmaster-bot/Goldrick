@@ -646,10 +646,6 @@ button.ck-b:hover{background:var(--surface-2)}
 .dvq{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:20px;height:20px;padding:0;margin-left:6px;cursor:pointer;font-size:12px;line-height:1;color:var(--muted);vertical-align:middle}
 .dvq svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
 .dvh{margin-top:4px;padding:4px 6px;font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:6px;white-space:pre-wrap}
-.dvc{width:22px;height:22px;border-radius:50%;border:1px dashed var(--line);background:transparent;cursor:pointer;padding:0;font-size:12px;line-height:1;color:transparent}
-.dvc[data-k="c"][data-v="1"],.dvc[data-k="p"][data-v="2"]{background:#E5484D;border:1px solid #E5484D;color:#E5484D}
-.dvc[data-k="c"][data-v="2"],.dvc[data-k="p"][data-v="3"]{background:#22A559;border:1px solid #22A559;color:#22A559}
-.dvc[data-k="p"][data-v="1"]{background:#9aa0a6;border:1px solid #9aa0a6;color:#9aa0a6}
 
 .btside{margin:6px 0 10px}.btside h4{margin:4px 0}
 .btcourt{margin:4px 0 6px;padding-left:8px;border-left:3px solid var(--line)}
@@ -660,6 +656,16 @@ button.ck-b:hover{background:var(--surface-2)}
 .dvtier{display:inline-block;min-width:26px;margin-right:6px;padding:0 5px;border:1px solid var(--line);border-radius:6px;background:var(--surface-2);font-size:11px;font-weight:700;text-align:center;color:var(--muted)}
 .dvgrp{margin:6px 0}.dvgrp .dvbar{margin:2px 0}.dvchecks{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 8px}.dvgrpd{margin:6px 0}.dvgrpd summary{cursor:pointer;font-weight:600}
 .dvpick{position:relative;margin:6px 0}.dvpanel{position:absolute;z-index:30;left:0;top:100%;margin-top:4px;width:min(320px,92vw);padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25)}.dvpanel[hidden]{display:none}.dvpanel input[type=search]{width:100%;box-sizing:border-box}.dvplist{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px}.dvplist label[hidden]{display:none}
+.dvtd{padding:0!important;min-width:44px}
+.dvc{display:block;width:100%;height:100%;min-height:34px;border:0;border-radius:0;background:transparent;cursor:pointer;padding:0;font-size:15px;font-weight:700;line-height:1;color:#fff}
+.dvc[data-v="0"]{color:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.dvc[data-k="c"][data-v="1"],.dvc[data-k="p"][data-v="2"]{background:#E5484D}
+.dvc[data-k="c"][data-v="2"],.dvc[data-k="p"][data-v="3"]{background:#22A559}
+.dvc[data-k="p"][data-v="1"]{background:#9aa0a6}
+.dvt th.dvname,.dvt td.dvname{position:sticky;left:0;z-index:2;background:var(--surface)}
+.dvt th.dvname{z-index:3;background:var(--surface-2)}
+.dvt .dvfirstch{border-left:4px solid var(--fg)}
+.dvq{width:26px;height:26px;border-radius:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -3604,10 +3610,21 @@ function dvEditModal(d){
     row.appendChild(lbtn('Отмена','',close)); m.appendChild(row);
   });
 }
-function dvCell(d,kind,key,chars){
-  const td=el('td','dvtd'); const b=el('button','dvc'); b.type='button';
+function dvCardModal(d){
+  openModal((m,close)=>{
+    const cs=dvory.cities.map((n,i)=>d.c[i+1]?n:null).filter(Boolean);
+    m.innerHTML='';
+    const h=el('h3'); h.textContent=d.n; m.appendChild(h);
+    m.appendChild(elt('p','','Тир двора: '+(d.t?DV_ROM[d.t]:'не указан')));
+    m.appendChild(elt('p','','Присутствует в городе: '+(cs.length?cs.join(', '):'нигде')));
+    const ds=el('p','dvcardds'); ds.textContent='Описание: '+(d.h||'нет'); ds.style.whiteSpace='pre-wrap'; m.appendChild(ds);
+    const row=el('div','dvbtns'); row.appendChild(lbtn('Закрыть','',close)); row.appendChild(lbtn('Редактировать','',()=>{close(); dvEditModal(d);})); m.appendChild(row);
+  });
+}
+function dvCell(d,kind,key,chars,first){
+  const td=el('td','dvtd'+(first?' dvfirstch':'')); const b=el('button','dvc'); b.type='button';
   const cur=kind==='c'?(d.c[key]||0):(d.p[key]||0), max=kind==='c'?2:3;
-  b.dataset.v=String(cur); b.dataset.k=kind; b.textContent=cur?'●':'';
+  b.dataset.v=String(cur); b.dataset.k=kind; b.textContent='';
   b.title=kind==='c'?['пусто','красный','зелёный'][cur]:['пусто','серый','красный','зелёный'][cur];
   b.addEventListener('click',()=>dvSet(d.id,kind+'/'+key,(cur+1)>max?0:cur+1));
   td.appendChild(b); return td;
@@ -3652,7 +3669,7 @@ function renderDvory(){
   dvTabVis();
   if(!isMaster()){root.appendChild(elt('p','note','Вкладка только для мастера.')); return;}
   const bar=el('div','dvbar');
-  bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Список названий…','',dvListModal)); bar.appendChild(lbtn('Города…','',dvCitiesModal));
+  bar.appendChild(lbtn('+ Двор','primary',dvAddModal)); bar.appendChild(lbtn('Список названий…','',dvListModal)); const sq=el('input'); sq.type='search'; sq.placeholder='Поиск по названию'; sq.value=dvUi.q; sq.dataset.keep='1'; sq.addEventListener('input',()=>{dvUi.q=sq.value; dvRows();}); bar.appendChild(sq); bar.appendChild(lbtn('Города…','',dvCitiesModal));
   root.appendChild(bar);
   {const box=el('div','dvgrp'), hd=el('div','dvbar'); hd.appendChild(elt('b','','Города'));
    hd.appendChild(lbtn('Выбрать все','',()=>{dvUi.cOff={}; renderDvory();})); hd.appendChild(lbtn('Снять все','',()=>{[1,2,3,4,5].forEach(i=>{dvUi.cOff[i]=true;}); renderDvory();})); box.appendChild(hd);
@@ -3664,7 +3681,7 @@ function renderDvory(){
   const chars=dvChars(), th=el('thead'), hr=el('tr');
   const addTh=(txt,cls,title,color)=>{const t=el('th',cls||''); t.textContent=txt; if(title) t.title=title; if(color){t.style.borderBottom='4px solid '+colorOf(color);} hr.appendChild(t);};
   addTh('Двор','dvname'); dvory.cities.forEach((n,i)=>{if(!dvUi.cOff[i+1]) addTh(n,'dvcol');});
-  chars.forEach(c=>addTh(c.name,'dvcol dvch',nickOf(c.color),c.color)); addTh('Организация','dvorg');
+  chars.forEach((c,ci)=>addTh(c.name,'dvcol dvch'+(ci===0?' dvfirstch':''),nickOf(c.color),c.color)); addTh('Организация','dvorg');
   th.appendChild(hr); tb.appendChild(th); const tbody=el('tbody'); tbody.id='dvTbody'; tb.appendChild(tbody);
   dvRows();
 }
@@ -3674,12 +3691,11 @@ function dvRows(){
   L.forEach(d=>{
     const tr=el('tr');
     const nm=el('td','dvname'); if(d.t) nm.appendChild(elt('span','dvtier',DV_ROM[d.t])); nm.appendChild(elt('span','dvn',d.n));
-    if(d.h){const q=el('button','dvq'); q.type='button'; q.textContent='?'; q.title='Описание'; q.addEventListener('click',()=>{dvUi.open[d.id]=!dvUi.open[d.id]; dvRows();}); nm.appendChild(q);}
-    const ed=el('button','dvq dved'); ed.type='button'; ed.innerHTML=ICON.edit; ed.title='Изменить'; ed.addEventListener('click',()=>dvEditModal(d)); nm.appendChild(ed);
-    if(d.h&&dvUi.open[d.id]) nm.appendChild(elt('div','dvh',d.h));
+    const bk=el('button','dvq'); bk.type='button'; bk.textContent='📖'; bk.title='Карточка двора'; bk.addEventListener('click',()=>dvCardModal(d)); nm.appendChild(bk);
+    const ed=el('button','dvq dved'); ed.type='button'; ed.textContent='🔧'; ed.title='Редактировать'; ed.addEventListener('click',()=>dvEditModal(d)); nm.appendChild(ed);
     tr.appendChild(nm);
     for(let i=1;i<=5;i++) if(!dvUi.cOff[i]) tr.appendChild(dvCell(d,'c',i));
-    chars.forEach(c=>tr.appendChild(dvCell(d,'p',c.key)));
+    chars.forEach((c,ci)=>tr.appendChild(dvCell(d,'p',c.key,null,ci===0)));
     const o=el('td','dvorg'); const inp=el('input'); inp.type='text'; inp.maxLength=200; inp.value=d.org; inp.addEventListener('change',()=>dvSet(d.id,'org',inp.value.trim())); o.appendChild(inp); tr.appendChild(o);
     tbody.appendChild(tr);
   });
