@@ -5392,11 +5392,10 @@ function shopUrl(u){u=String(u||'').trim(); if(!u) return ''; if(!/^[a-z][a-z0-9
 /* меняет магазин одной транзакцией, чтобы одновременные покупки не затирали друг друга */
 function shopTx(id,fn){ if(!db) return; R('board/main/shops/'+id).transaction(c=>{ if(!c||typeof c!=='object') return c; const x=fn(c); return x===undefined?undefined:x; }); }
 function shopBuy(s,amount){ shopAdj(s,-Math.floor(amount)); }
-/* delta < 0: купили (объём уменьшается, магазин закроется со след. цикла); delta > 0: мастер возвращает объём (поправка) */
+/* delta < 0: купили (объём уменьшается, магазин закроется со след. цикла); delta > 0: вернуть объём (поправка, если ошиблись) */
 function shopAdj(s,delta){
   if(!(delta!==0&&Number.isFinite(delta))){toast('Введите число больше нуля');return;}
   const master=isMaster(), st=shopSt(s);
-  if(delta>0&&!master) return;
   if(st.k==='closed'&&!master){toast('Магазин закрыт');return;}
   shopTx(s.id,c=>{
     const vol=numOrNull(c.vol); if(vol===null) return undefined;
@@ -5452,8 +5451,8 @@ function renderShop(){
     const cur=shopCur(s);
     if(s.vol!==null) main.appendChild(elt('div','shopln','Объем поставок: '+(cur!==null&&cur!==s.vol?cur+' из '+s.vol:s.vol)+(s.vu?' '+s.vu:'')));
     if(st.k!=='closed'&&s.vol!==null&&s.vol>0&&!master&&me.role==='player'){
-      const f=el('div','shopbuy'); const i=el('input'); i.type='text'; i.inputMode='numeric'; i.placeholder='на сколько купили'; i.setAttribute('aria-label','На сколько купили'); f.appendChild(i);
-      const bb=lbtn('Купили','',()=>shopBuy(s,parseInt(i.value,10))); f.appendChild(bb); i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); bb.click();}});
+      const f=el('div','shopbuy'); const i=el('input'); i.type='text'; i.inputMode='numeric'; i.placeholder='число'; i.setAttribute('aria-label','На сколько купили'); f.appendChild(i);
+      const bb=lbtn('Купили','',()=>shopBuy(s,parseInt(i.value,10))); f.appendChild(bb); f.appendChild(lbtn('Вернуть','',()=>shopAdj(s,parseInt(i.value,10)))); i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(); bb.click();}});
       main.appendChild(f);
     }
     if(master&&s.vol!==null){
